@@ -16,6 +16,12 @@ security:
     access-token-expiration-ms: ${JWT_ACCESS_TOKEN_EXP_MS}
     refresh-token-expiration-ms: ${JWT_REFRESH_TOKEN_EXP_MS}
 
+  stripe:
+    secret:
+      key: ${STRIPE_SECRET_KEY}
+    webhook:
+      secret: ${STRIPE_WEBHOOK_SECRET}
+
 server:
   servlet:
     context-path: /api/v1
