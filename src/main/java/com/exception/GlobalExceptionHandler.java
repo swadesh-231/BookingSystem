@@ -32,6 +32,7 @@ import java.util.List;
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String VALIDATION_FAILED = "Validation failed";
+    private static final String INVALID_VALUE = "is not a valid value";
     private static final String UNEXPECTED_ERROR = "Something went wrong";
 
     private final Clock clock;
@@ -106,8 +107,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private String describe(@Nullable String source, MessageSourceResolvable error) {
-        String name = error instanceof FieldError fieldError ? fieldError.getField() : source;
-        return name + ": " + error.getDefaultMessage();
+        if (error instanceof FieldError fieldError) {
+            return fieldError.getField() + ": "
+                    + (fieldError.isBindingFailure() ? INVALID_VALUE : fieldError.getDefaultMessage());
+        }
+        return source + ": " + error.getDefaultMessage();
     }
 
     private ResponseEntity<Object> respond(HttpStatus status, String message) {

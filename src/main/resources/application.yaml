@@ -2,6 +2,10 @@ spring:
   application:
     name: BookingSystem
 
+  mvc:
+    format:
+      date: iso
+
   datasource:
     url: ${DB_URL}
   jpa:

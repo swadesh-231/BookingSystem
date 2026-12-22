@@ -19,7 +19,7 @@ public class DateOrderValidator implements ConstraintValidator<DateOrder, Record
     public boolean isValid(Record value, ConstraintValidatorContext context) {
         LocalDate start = read(value, constraint.start());
         LocalDate end = read(value, constraint.end());
-        if (start == null || end == null || start.isBefore(end) || constraint.allowSameDay() && start.equals(end)) {
+        if (start == null || end == null || !end.isBefore(start)) {
             return true;
         }
         context.disableDefaultConstraintViolation();

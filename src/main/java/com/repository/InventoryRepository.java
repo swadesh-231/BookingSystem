@@ -1,6 +1,7 @@
 package com.repository;
 
 import com.entity.Inventory;
+import com.repository.projection.AveragePrice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +13,16 @@ import java.util.List;
 public interface InventoryRepository extends JpaRepository<Inventory, Long> {
 
     List<Inventory> findByRoomIdOrderByDate(Long roomId);
+
+    @Query(nativeQuery = true, value = """
+            select room_id as id, round(avg(price), 2) as price
+            from inventory
+            where hotel_id = :hotelId and date >= :checkIn and date < :checkOut
+              and not closed and total_count - booked_count - reserved_count >= :roomsCount
+            group by room_id
+            having count(*) = :nights""")
+    List<AveragePrice> findPricesOfAvailableRooms(Long hotelId, LocalDate checkIn, LocalDate checkOut, long nights,
+                                                  int roomsCount);
 
     @Query("select i from Inventory i join fetch i.room where i.hotel.id = :hotelId and i.date >= :from order by i.room.id, i.date")
     List<Inventory> findWithRoomsByHotel(Long hotelId, LocalDate from);

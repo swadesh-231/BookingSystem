@@ -17,8 +17,6 @@ public @interface DateOrder {
 
     String end();
 
-    boolean allowSameDay() default true;
-
     String message() default "must not be before {start}";
 
     Class<?>[] groups() default {};

@@ -3,6 +3,7 @@ package com.mapper;
 import com.dto.hotel.ContactInfoResponse;
 import com.dto.hotel.HotelRequest;
 import com.dto.hotel.HotelResponse;
+import com.dto.hotel.HotelSearchResponse;
 import com.entity.Hotel;
 import com.entity.HotelContactInfo;
 import com.entity.User;
@@ -13,11 +14,15 @@ import org.mapstruct.MappingConstants;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValueMappingStrategy;
 
+import java.math.BigDecimal;
+
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING,
         nullValueIterableMappingStrategy = NullValueMappingStrategy.RETURN_DEFAULT)
 public interface HotelMapper {
 
     HotelResponse toResponse(Hotel hotel);
+
+    HotelSearchResponse toSearchResponse(Hotel hotel, BigDecimal price);
 
     @BeanMapping(nullValueMappingStrategy = NullValueMappingStrategy.RETURN_DEFAULT)
     ContactInfoResponse toResponse(HotelContactInfo contactInfo);
