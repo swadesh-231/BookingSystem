@@ -2,6 +2,8 @@ package com.security;
 
 import com.entity.enums.Role;
 import com.repository.UserRepository;
+import com.security.jwt.JwtProperties;
+import com.security.jwt.JwtService;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;

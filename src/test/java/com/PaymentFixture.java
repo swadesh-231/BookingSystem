@@ -1,6 +1,6 @@
 package com;
 
-import com.service.payment.CheckoutSession;
+import com.integration.payment.CheckoutSession;
 import com.stripe.net.Webhook;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;

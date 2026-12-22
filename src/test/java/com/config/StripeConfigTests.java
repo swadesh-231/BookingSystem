@@ -1,6 +1,6 @@
 package com.config;
 
-import com.service.payment.FakeStripe;
+import com.integration.payment.FakeStripe;
 import com.stripe.StripeClient;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;

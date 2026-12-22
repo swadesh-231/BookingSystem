@@ -3,7 +3,7 @@ package com.controller;
 import com.PaymentFixture;
 import com.entity.enums.BookingStatus;
 import com.exception.PaymentGatewayException;
-import com.service.RefundRetryJob;
+import com.service.impl.RefundRetryJob;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;

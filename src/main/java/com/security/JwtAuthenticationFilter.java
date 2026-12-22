@@ -2,6 +2,7 @@ package com.security;
 
 import com.entity.User;
 import com.repository.UserRepository;
+import com.security.jwt.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

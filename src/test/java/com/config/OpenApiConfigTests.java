@@ -29,7 +29,7 @@ class OpenApiConfigTests extends AcceptanceTest {
     @Test
     void describesEveryEndpoint() throws Exception {
         Set<String> implemented = handlerMapping.getHandlerMethods().entrySet().stream()
-                .filter(entry -> entry.getValue().getBeanType().getPackageName().equals("com.controller"))
+                .filter(entry -> entry.getValue().getBeanType().getPackageName().startsWith("com.controller."))
                 .flatMap(entry -> entry.getKey().getMethodsCondition().getMethods().stream()
                         .map(method -> method.name().toLowerCase() + " " + entry.getKey().getPatternValues().iterator().next()))
                 .collect(Collectors.toSet());
