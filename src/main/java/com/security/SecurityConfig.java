@@ -38,6 +38,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/auth/**", "/hotels/**", "/webhook/**", "/actuator/health/**").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/admin/**").hasRole(Role.HOTEL_MANAGER.name())
                         .requestMatchers("/users/**", "/bookings/**").authenticated()
                         .anyRequest().denyAll())

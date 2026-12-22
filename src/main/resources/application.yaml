@@ -38,6 +38,12 @@ app:
   payment:
     currency: inr
 
+springdoc:
+  default-flat-param-object: true
+  default-produces-media-type: application/json
+  override-with-generic-response: false
+  packages-to-scan: com.controller
+
 server:
   servlet:
     context-path: /api/v1
