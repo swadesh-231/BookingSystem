@@ -62,11 +62,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     private boolean closeSession(PendingPayment pending) {
-        try {
-            return paymentGateway.expireSession(openSession(pending).id());
-        } catch (PaymentRefusedException exception) {
-            return true;
-        }
+        return pending.session().map(session -> paymentGateway.expireSession(session.id())).orElse(true);
     }
 
     private void apply(CheckoutEvent event, Long paymentId) {

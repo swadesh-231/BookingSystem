@@ -65,6 +65,9 @@ public class PaymentRecords {
 
     public void storeSession(Long paymentId, CheckoutSession session) {
         Payment payment = lockWithBooking(paymentId);
+        if (!isAwaited(payment)) {
+            throw new ConflictException("The booking cannot be paid anymore");
+        }
         payment.setProviderOrderId(session.id());
         payment.setCheckoutUrl(session.url());
     }

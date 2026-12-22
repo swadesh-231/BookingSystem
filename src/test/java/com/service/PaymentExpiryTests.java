@@ -2,7 +2,6 @@ package com.service;
 
 import com.PaymentFixture;
 import com.exception.PaymentGatewayException;
-import com.exception.PaymentRefusedException;
 import com.service.payment.CheckoutSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
@@ -80,28 +79,9 @@ class PaymentExpiryTests extends PaymentFixture {
     }
 
     @Test
-    void looksForSessionWhoseCreationHadNoAnswer() throws Exception {
+    void releasesRoomsWhenNoSessionWasHandedOut() throws Exception {
         Long booking = withGuests(asha, 1, 1);
-        when(paymentGateway.createSession(any()))
-                .thenThrow(new PaymentGatewayException("timeout", null))
-                .thenReturn(new CheckoutSession("cs_found", "https://checkout.stripe.com/c/found"));
-        when(paymentGateway.expireSession("cs_found")).thenReturn(true);
-        pay(asha, booking).andExpect(status().isBadGateway());
-        clock.advance(Duration.ofMinutes(31));
-
-        job.expireBookings();
-
-        verify(paymentGateway).expireSession("cs_found");
-        assertThat(statusOf(booking)).isEqualTo("EXPIRED");
-        assertThat(sessionOf(booking)).isEqualTo("cs_found");
-    }
-
-    @Test
-    void releasesRoomsWhenNoSessionWasEverCreated() throws Exception {
-        Long booking = withGuests(asha, 1, 1);
-        when(paymentGateway.createSession(any()))
-                .thenThrow(new PaymentGatewayException("timeout", null))
-                .thenThrow(new PaymentRefusedException("expires_at is too early", null));
+        when(paymentGateway.createSession(any())).thenThrow(new PaymentGatewayException("cached failure", null));
         pay(asha, booking).andExpect(status().isBadGateway());
         clock.advance(Duration.ofMinutes(31));
 
@@ -109,7 +89,22 @@ class PaymentExpiryTests extends PaymentFixture {
 
         verify(paymentGateway, never()).expireSession(any());
         assertThat(statusOf(booking)).isEqualTo("EXPIRED");
+        assertThat(paymentStatusOf(booking)).isEqualTo("CANCELLED");
         assertThat(counts()).isEmpty();
+    }
+
+    @Test
+    void doesNotHandOutSessionOfReleasedBooking() throws Exception {
+        Long booking = withGuests(asha, 1, 1);
+        when(paymentGateway.createSession(any())).thenAnswer(call -> {
+            clock.advance(Duration.ofMinutes(31));
+            job.expireBookings();
+            return new CheckoutSession("cs_late", "https://checkout.stripe.com/c/late");
+        });
+
+        pay(asha, booking).andExpect(status().isConflict());
+
+        assertThat(statusOf(booking)).isEqualTo("EXPIRED");
     }
 
     @RepeatedTest(4)
