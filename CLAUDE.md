@@ -18,10 +18,11 @@ Tests start their own PostgreSQL through Testcontainers, so Docker must be runni
 
 ## Architecture
 
-A Spring Boot 4.2.1 / Java 21 service, a hotel booking backend. The entities, enums, configuration and Flyway baseline exist; there are no controllers, services, repositories or security configuration yet. The stack is Spring MVC, Spring Data JPA on PostgreSQL, Flyway, Spring Security with OAuth2 client, Bean Validation, MapStruct, Stripe, Actuator and Lombok. Specifications, the feature order and current status are in `docs/`; start with `docs/PROGRESS.md`.
+A Spring Boot 4.2.1 / Java 21 service, a hotel booking backend. The entities, enums, configuration, Flyway baseline and response envelope exist; there are no controllers, services, repositories or security configuration yet. The stack is Spring MVC, Spring Data JPA on PostgreSQL, Flyway, Spring Security with OAuth2 client, Bean Validation, MapStruct, Stripe, Actuator and Lombok. Specifications, the feature order and current status are in `docs/`; start with `docs/PROGRESS.md`.
 
 - The root package is `com` itself (main class `com.BookingSystemApplication`), so new code goes in `com.*` subpackages to be picked up by component and entity scanning.
 - Spring Boot 4 splits starters and auto-configuration into modules (`starter-webmvc`, a matching `-test` starter for each, packages such as `org.springframework.boot.jdbc.autoconfigure`). Examples and imports written for Boot 3.x may not apply.
+- `GlobalResponseHandler` wraps every body returned from `com.controller` in `ApiResponse`, so controllers return plain records, never `String`. For errors, throw `ResourceNotFoundException` (404), `ConflictException` (409) or Spring Security's `AccessDeniedException` (403); `GlobalExceptionHandler` maps them.
 
 ## Configuration
 
