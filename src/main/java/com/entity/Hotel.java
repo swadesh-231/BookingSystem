@@ -24,7 +24,7 @@ public class Hotel {
     @Column(nullable = false, length = 255)
     private String name;
 
-    @Column(length = 100)
+    @Column(nullable = false, length = 100)
     private String city;
 
     @Column(columnDefinition = "TEXT[]")
@@ -45,7 +45,7 @@ public class Hotel {
     private HotelContactInfo contactInfo;
 
     @Column(nullable = false)
-    private Boolean active = true;
+    private Boolean active = false;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)

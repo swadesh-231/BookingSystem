@@ -69,6 +69,16 @@ public abstract class AcceptanceTest {
                 Long.class, hotelId, basePrice, totalCount);
     }
 
+    protected void createInventory(Long roomId, LocalDate from, int days, String price) {
+        jdbc.update("""
+                insert into inventory (hotel_id, room_id, date, booked_count, reserved_count, total_count,
+                                       surge_factor, price, city, closed, created_at, updated_at)
+                select h.id, r.id, d::date, 0, 0, r.total_count, 1, ?::numeric, h.city, false, now(), now()
+                from rooms r join hotels h on h.id = r.hotel_id,
+                     generate_series(?::date, ?::date, interval '1 day') d
+                where r.id = ?""", price, from, from.plusDays(days - 1L), roomId);
+    }
+
     protected Long createBooking(Long userId, Long roomId, BookingStatus status,
                                  LocalDate checkIn, LocalDate checkOut, int roomsCount) {
         return jdbc.queryForObject("""
