@@ -40,6 +40,7 @@ public class BookingServiceImpl implements BookingService {
     private final GuestRepository guestRepository;
     private final UserRepository userRepository;
     private final BookingOwnership bookingOwnership;
+    private final StayUnits stayUnits;
     private final BookingMapper bookingMapper;
     private final Clock clock;
 
@@ -53,7 +54,6 @@ public class BookingServiceImpl implements BookingService {
         if (nights.size() != request.nights() || !nights.stream().allMatch(night -> hasSpace(night, request))) {
             throw new ConflictException("Not enough rooms are available");
         }
-        inventoryRepository.reserve(room.getId(), request.checkInDate(), request.checkOutDate(), request.roomsCount());
         Booking booking = Booking.builder()
                 .hotel(room.getHotel())
                 .room(room)
@@ -65,6 +65,7 @@ public class BookingServiceImpl implements BookingService {
                 .amount(totalPrice(nights, request.roomsCount()))
                 .expiresAt(clock.instant().plus(HOLD))
                 .build();
+        stayUnits.reserve(booking);
         return bookingMapper.toResponse(bookingRepository.saveAndFlush(booking));
     }
 

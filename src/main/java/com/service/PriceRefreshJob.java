@@ -1,5 +1,7 @@
 package com.service;
 
+import com.repository.HotelRepository;
+import com.utils.IndependentSteps;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -8,11 +10,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PriceRefreshJob {
 
-    private final ActiveHotels activeHotels;
+    private final HotelRepository hotelRepository;
     private final HotelPrices hotelPrices;
 
     @Scheduled(cron = "0 0 * * * *", zone = "${app.time-zone}")
     public void refreshPrices() {
-        activeHotels.forEach("refresh prices", hotelPrices::refresh);
+        IndependentSteps.run("refresh prices of hotel", hotelRepository.findActiveIds(), hotelPrices::refresh);
     }
 }

@@ -32,11 +32,17 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             where i.room.id = :roomId and i.date >= :checkIn and i.date < :checkOut order by i.date""")
     List<Inventory> findAndLockNights(Long roomId, LocalDate checkIn, LocalDate checkOut);
 
-    @Modifying
-    @Query("""
-            update Inventory i set i.reservedCount = i.reservedCount + :roomsCount, i.updatedAt = instant
-            where i.room.id = :roomId and i.date >= :checkIn and i.date < :checkOut""")
-    void reserve(Long roomId, LocalDate checkIn, LocalDate checkOut, int roomsCount);
+    @Modifying(flushAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            with locked as (
+                select id from inventory
+                where room_id = :roomId and date >= :checkIn and date < :checkOut order by date for update)
+            update inventory i
+            set reserved_count = i.reserved_count + :reservedChange,
+                booked_count = i.booked_count + :bookedChange,
+                updated_at = now()
+            from locked where i.id = locked.id""")
+    int changeCounts(Long roomId, LocalDate checkIn, LocalDate checkOut, int reservedChange, int bookedChange);
 
     @Query("select i from Inventory i join fetch i.room where i.hotel.id = :hotelId and i.date >= :from order by i.room.id, i.date")
     List<Inventory> findWithRoomsByHotel(Long hotelId, LocalDate from);

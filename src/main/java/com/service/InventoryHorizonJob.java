@@ -1,5 +1,7 @@
 package com.service;
 
+import com.repository.HotelRepository;
+import com.utils.IndependentSteps;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -8,11 +10,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class InventoryHorizonJob {
 
-    private final ActiveHotels activeHotels;
+    private final HotelRepository hotelRepository;
     private final InventoryHorizon inventoryHorizon;
 
     @Scheduled(cron = "0 5 0 * * *", zone = "${app.time-zone}")
     public void extendInventory() {
-        activeHotels.forEach("extend inventory", inventoryHorizon::extend);
+        IndependentSteps.run("extend inventory of hotel", hotelRepository.findActiveIds(), inventoryHorizon::extend);
     }
 }
