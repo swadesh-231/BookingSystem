@@ -14,4 +14,8 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     @Modifying
     @Query("delete from Inventory i where i.hotel.id = :hotelId")
     void deleteByHotel(Long hotelId);
+
+    @Modifying
+    @Query("delete from Inventory i where i.room.id = :roomId")
+    void deleteByRoom(Long roomId);
 }
