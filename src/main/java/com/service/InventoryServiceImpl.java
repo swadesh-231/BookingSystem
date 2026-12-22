@@ -19,6 +19,7 @@ public class InventoryServiceImpl implements InventoryService {
     private final InventoryRepository inventoryRepository;
     private final RoomRepository roomRepository;
     private final HotelOwnership hotelOwnership;
+    private final HotelPrices hotelPrices;
     private final InventoryMapper inventoryMapper;
 
     @Override
@@ -31,12 +32,14 @@ public class InventoryServiceImpl implements InventoryService {
     @Override
     @Transactional
     public void updateInventory(Long userId, Long roomId, InventoryUpdateRequest request) {
-        hotelOwnership.findAndLock(userId, findHotelId(roomId));
+        Long hotelId = findHotelId(roomId);
+        hotelOwnership.findAndLock(userId, hotelId);
         int updatedRows = inventoryRepository.updateRange(
                 roomId, request.startDate(), request.endDate(), request.surgeFactor(), request.closed());
         if (updatedRows == 0) {
             throw new ResourceNotFoundException("The room has no inventory in this date range");
         }
+        hotelPrices.refresh(hotelId);
     }
 
     private Long findHotelId(Long roomId) {

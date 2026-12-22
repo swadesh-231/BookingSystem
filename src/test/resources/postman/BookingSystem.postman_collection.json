@@ -1727,6 +1727,7 @@
                   "pm.test('status is 200', () => pm.response.to.have.status(200));",
                   "const row = date => pm.response.json().data.find(i => i.date === pm.collectionVariables.get(date));",
                   "pm.test('surge factor is stored', () => pm.expect(row('checkIn').surgeFactor).to.eql(1.5));",
+                  "pm.test('price follows the surge factor', () => pm.expect(row('checkIn').price).to.eql(1500));",
                   "pm.test('date is closed', () => pm.expect(row('closedDate').closed).to.eql(true));"
                 ]
               }

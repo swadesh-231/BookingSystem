@@ -67,7 +67,7 @@ public class Booking {
     )
     private Set<Guest> guests = new HashSet<>();
 
-    @Column(nullable = false, precision = 10, scale = 2)
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
     @Column(unique = true, length = 255)

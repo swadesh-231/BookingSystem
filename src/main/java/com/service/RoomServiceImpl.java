@@ -26,6 +26,7 @@ public class RoomServiceImpl implements RoomService {
     private final InventoryRepository inventoryRepository;
     private final HotelOwnership hotelOwnership;
     private final InventoryHorizon inventoryHorizon;
+    private final HotelPrices hotelPrices;
     private final RoomMapper roomMapper;
     private final Clock clock;
 
@@ -59,6 +60,7 @@ public class RoomServiceImpl implements RoomService {
         Room room = findRoom(hotelId, roomId);
         roomMapper.update(request, room);
         applyTotalCount(room);
+        hotelPrices.refresh(hotelId);
         return roomMapper.toResponse(room);
     }
 
@@ -73,6 +75,7 @@ public class RoomServiceImpl implements RoomService {
         } catch (DataIntegrityViolationException exception) {
             throw new ConflictException("Room has bookings");
         }
+        hotelPrices.refresh(hotelId);
     }
 
     private void applyTotalCount(Room room) {

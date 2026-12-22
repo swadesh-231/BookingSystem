@@ -13,6 +13,9 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
 
     List<Inventory> findByRoomIdOrderByDate(Long roomId);
 
+    @Query("select i from Inventory i join fetch i.room where i.hotel.id = :hotelId and i.date >= :from order by i.room.id, i.date")
+    List<Inventory> findWithRoomsByHotel(Long hotelId, LocalDate from);
+
     @Modifying(flushAutomatically = true)
     @Query(nativeQuery = true, value = """
             insert into inventory (hotel_id, room_id, date, booked_count, reserved_count, total_count,

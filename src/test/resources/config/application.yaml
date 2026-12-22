@@ -3,6 +3,8 @@ spring:
     url: jdbc:postgresql://replaced-by-testcontainers/none
 
 app:
+  pricing:
+    holidays: 2026-12-25
   scheduling:
     enabled: false
 
