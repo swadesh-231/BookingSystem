@@ -1,7 +1,7 @@
 package com.exception;
 
-import com.dto.ApiError;
-import com.dto.ApiResponse;
+import com.dto.error.ApiError;
+import com.dto.error.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;

@@ -1,6 +1,6 @@
 package com.controller;
 
-import com.dto.ApiResponse;
+import com.dto.error.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.MethodParameter;

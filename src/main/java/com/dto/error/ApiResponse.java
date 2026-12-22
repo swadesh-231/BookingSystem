@@ -1,4 +1,4 @@
-package com.dto;
+package com.dto.error;
 
 import java.time.Instant;
 
