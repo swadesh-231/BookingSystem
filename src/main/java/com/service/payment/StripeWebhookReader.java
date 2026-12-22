@@ -4,6 +4,8 @@ import com.exception.InvalidWebhookException;
 import com.stripe.exception.EventDataObjectDeserializationException;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
+import com.stripe.model.Refund;
+import com.stripe.model.StripeObject;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.Webhook;
 import lombok.extern.slf4j.Slf4j;
@@ -27,16 +29,18 @@ public class StripeWebhookReader {
         this.clock = clock;
     }
 
-    public Optional<CheckoutEvent> read(String payload, String signature) {
+    public Optional<PaymentEvent> read(String payload, String signature) {
         verify(payload, signature);
         Event event = Webhook.constructEventWithoutVerification(payload);
         return switch (event.getType()) {
             case "checkout.session.completed", "checkout.session.async_payment_succeeded" ->
-                    Optional.of(sessionOf(event))
+                    Optional.of((Session) objectOf(event))
                             .filter(session -> !UNPAID.equals(session.getPaymentStatus()))
                             .map(session -> toCheckoutEvent(session, true));
             case "checkout.session.expired", "checkout.session.async_payment_failed" ->
-                    Optional.of(toCheckoutEvent(sessionOf(event), false));
+                    Optional.of(toCheckoutEvent((Session) objectOf(event), false));
+            case "refund.failed" ->
+                    Optional.of(new RefundFailedEvent(((Refund) objectOf(event)).getPaymentIntent()));
             default -> {
                 log.info("Ignoring Stripe event of type {}", event.getType());
                 yield Optional.empty();
@@ -55,9 +59,9 @@ public class StripeWebhookReader {
         }
     }
 
-    private Session sessionOf(Event event) {
+    private StripeObject objectOf(Event event) {
         try {
-            return (Session) event.getDataObjectDeserializer().deserializeUnsafe();
+            return event.getDataObjectDeserializer().deserializeUnsafe();
         } catch (EventDataObjectDeserializationException exception) {
             throw new IllegalStateException("Cannot read Stripe event " + event.getId(), exception);
         }

@@ -10,6 +10,7 @@ import com.service.payment.CheckoutSession;
 import com.service.payment.PaymentGateway;
 import com.service.payment.PaymentRecords;
 import com.service.payment.PendingPayment;
+import com.service.payment.RefundFailedEvent;
 import com.service.payment.StripeWebhookReader;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,9 +43,16 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public void handleWebhook(String payload, String signature) {
-        webhookReader.read(payload, signature).ifPresent(event -> findPaymentId(event).ifPresentOrElse(
-                paymentId -> apply(event, paymentId),
-                () -> log.warn("No payment belongs to checkout session {}", event.sessionId())));
+        webhookReader.read(payload, signature).ifPresent(event -> {
+            switch (event) {
+                case CheckoutEvent checkout -> findPaymentId(checkout).ifPresentOrElse(
+                        paymentId -> apply(checkout, paymentId),
+                        () -> log.warn("No payment belongs to checkout session {}", checkout.sessionId()));
+                case RefundFailedEvent failure ->
+                        paymentRepository.findIdByProviderPayment(PaymentProvider.STRIPE, failure.providerPaymentId())
+                                .ifPresent(paymentRecords::reopenRefund);
+            }
+        });
     }
 
     @Override

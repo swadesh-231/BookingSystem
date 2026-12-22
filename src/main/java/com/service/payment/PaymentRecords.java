@@ -133,6 +133,13 @@ public class PaymentRecords {
         lockWithBooking(paymentId).setStatus(PaymentStatus.REFUNDED);
     }
 
+    public void reopenRefund(Long paymentId) {
+        Payment payment = lockWithBooking(paymentId);
+        if (payment.getStatus() == PaymentStatus.REFUNDED) {
+            payment.setStatus(PaymentStatus.REFUND_PENDING);
+        }
+    }
+
     private Payment createPayment(Booking booking) {
         booking.setBookingStatus(BookingStatus.PAYMENTS_PENDING);
         booking.setExpiresAt(clock.instant().plus(SESSION_LIFETIME));

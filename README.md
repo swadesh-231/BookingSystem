@@ -48,3 +48,4 @@ Payments are confirmed only by Stripe's webhook. Point a Stripe webhook endpoint
 - `checkout.session.async_payment_succeeded`
 - `checkout.session.async_payment_failed`
 - `checkout.session.expired`
+- `refund.failed`

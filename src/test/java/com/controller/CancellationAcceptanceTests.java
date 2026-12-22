@@ -136,6 +136,33 @@ class CancellationAcceptanceTests extends PaymentFixture {
     }
 
     @Test
+    void refundsAgainWhenStripeReportsLateFailure() throws Exception {
+        Long booking = confirmed(asha, 1, 1);
+        cancel(asha, booking);
+        String failure = refundFailure("pi_" + sessionOf(booking));
+
+        deliver(failure).andExpect(status().isNoContent());
+        deliver(failure).andExpect(status().isNoContent());
+        assertThat(statusOf(booking) + " " + paymentStatusOf(booking)).isEqualTo("CANCELLED REFUND_PENDING");
+
+        refundRetryJob.retryRefunds();
+        assertThat(paymentStatusOf(booking)).isEqualTo("REFUNDED");
+        verify(paymentGateway, times(2)).refund("pi_" + sessionOf(booking));
+        assertThat(counts()).isEmpty();
+    }
+
+    @Test
+    void ignoresFailedRefundsItDidNotRequest() throws Exception {
+        Long booking = confirmed(asha, 1, 1);
+
+        deliver(refundFailure("pi_" + sessionOf(booking))).andExpect(status().isNoContent());
+        deliver(refundFailure("pi_foreign")).andExpect(status().isNoContent());
+
+        assertThat(statusOf(booking) + " " + paymentStatusOf(booking)).isEqualTo("CONFIRMED CONFIRMED");
+        verify(paymentGateway, never()).refund(any());
+    }
+
+    @Test
     void protectsBookingsOfOtherUsers() throws Exception {
         Long booking = confirmed(asha, 1, 1);
 
@@ -149,5 +176,12 @@ class CancellationAcceptanceTests extends PaymentFixture {
 
     private ResultActions cancel(Long userId, Long bookingId) throws Exception {
         return callAs(userId, POST, "/bookings/" + bookingId + "/cancel");
+    }
+
+    private String refundFailure(String paymentIntent) {
+        return """
+                {"id": "evt_2", "object": "event", "type": "refund.failed",
+                 "data": {"object": {"id": "re_1", "object": "refund", "status": "failed", "payment_intent": "%s"}}}"""
+                .formatted(paymentIntent);
     }
 }

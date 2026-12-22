@@ -20,6 +20,9 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @Query("select p.id from Payment p where p.provider = :provider and p.providerOrderId = :sessionId")
     Optional<Long> findIdBySession(PaymentProvider provider, String sessionId);
 
+    @Query("select p.id from Payment p where p.provider = :provider and p.providerPaymentId = :providerPaymentId")
+    Optional<Long> findIdByProviderPayment(PaymentProvider provider, String providerPaymentId);
+
     @Query("select p.id from Payment p where p.reference = :reference")
     Optional<Long> findIdByReference(UUID reference);
 
