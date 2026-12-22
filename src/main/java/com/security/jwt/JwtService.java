@@ -4,7 +4,6 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -43,8 +42,8 @@ public class JwtService {
         return create(refreshTokens, userId);
     }
 
-    public JwtDecoder accessTokenDecoder() {
-        return accessTokens.decoder();
+    public Long readAccessToken(String token) {
+        return read(accessTokens, token);
     }
 
     public Long readRefreshToken(String token) {
@@ -64,21 +63,13 @@ public class JwtService {
 
     private Long read(TokenKind kind, String token) {
         try {
-            return userIdOf(kind.decoder().decode(token));
-        } catch (JwtException exception) {
+            return Long.valueOf(kind.decoder().decode(token).getSubject());
+        } catch (JwtException | NumberFormatException exception) {
             throw invalidToken(exception);
         }
     }
 
-    static Long userIdOf(Jwt token) {
-        try {
-            return Long.valueOf(token.getSubject());
-        } catch (NumberFormatException exception) {
-            throw invalidToken(exception);
-        }
-    }
-
-    private static BadCredentialsException invalidToken(Exception cause) {
+    private BadCredentialsException invalidToken(Exception cause) {
         return new BadCredentialsException("Invalid or expired token", cause);
     }
 

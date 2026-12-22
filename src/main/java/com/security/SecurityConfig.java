@@ -2,96 +2,90 @@ package com.security;
 
 import com.entity.enums.Role;
 import com.repository.UserRepository;
-import com.security.jwt.AccessTokenConverter;
+import com.security.filter.AuthEntryPointJwt;
+import com.security.filter.JwtAuthFilter;
 import com.security.jwt.JwtProperties;
 import com.security.jwt.JwtService;
 import jakarta.servlet.DispatcherType;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.InsufficientAuthenticationException;
-import org.springframework.security.authentication.ProviderManager;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
-import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
-import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.security.web.util.matcher.OrRequestMatcher;
-import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
-import java.util.stream.Stream;
-
 @Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
 @EnableConfigurationProperties(JwtProperties.class)
+@RequiredArgsConstructor
 public class SecurityConfig {
 
-    private static final RequestMatcher PUBLIC_PATHS = new OrRequestMatcher(Stream.of(
-                    "/auth/**", "/hotels/**", "/webhook/**", "/actuator/health/**",
-                    "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
-            .<RequestMatcher>map(PathPatternRequestMatcher.withDefaults()::matcher)
-            .toList());
+    private static final long ONE_YEAR_IN_SECONDS = 31_536_000;
+
+    private final JwtService jwtService;
+    private final UserRepository userRepository;
+    private final AuthEntryPointJwt authEntryPointJwt;
 
     @Bean
-    SecurityFilterChain securityFilterChain(
-            HttpSecurity http, JwtService jwtService, UserRepository userRepository,
-            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
-        AuthenticationEntryPoint entryPoint = (request, response, exception) -> exceptionResolver.resolveException(
-                request, response, null, new InsufficientAuthenticationException("Authentication required", exception));
-        AccessDeniedHandler accessDeniedHandler = (request, response, exception) -> exceptionResolver.resolveException(
-                request, response, null, exception);
+    SecurityFilterChain securityFilterChain(HttpSecurity http, AccessDeniedHandler accessDeniedHandler) {
         return http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
+                .headers(headers -> headers
+                        .frameOptions(HeadersConfigurer.FrameOptionsConfig::deny)
+                        .contentTypeOptions(Customizer.withDefaults())
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .maxAgeInSeconds(ONE_YEAR_IN_SECONDS)))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .oauth2ResourceServer(server -> server
-                        .bearerTokenResolver(ignoringTokensOnPublicPaths())
-                        .authenticationEntryPoint(entryPoint)
-                        .accessDeniedHandler(accessDeniedHandler)
-                        .jwt(jwt -> jwt
-                                .decoder(jwtService.accessTokenDecoder())
-                                .jwtAuthenticationConverter(new AccessTokenConverter(userRepository))))
+                .addFilterBefore(new JwtAuthFilter(jwtService, userRepository),
+                        UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(PUBLIC_PATHS).permitAll()
+                        .requestMatchers("/auth/**", "/webhook/**", "/actuator/health/**").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/hotels/**").permitAll()
                         .requestMatchers("/admin/**").hasRole(Role.HOTEL_MANAGER.name())
                         .requestMatchers("/users/**", "/bookings/**").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(handling -> handling
-                        .authenticationEntryPoint(entryPoint)
+                        .authenticationEntryPoint(authEntryPointJwt)
                         .accessDeniedHandler(accessDeniedHandler))
                 .build();
     }
 
     @Bean
-    AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
-                                                PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
-        provider.setPasswordEncoder(passwordEncoder);
-        return new ProviderManager(provider);
+    AccessDeniedHandler accessDeniedHandler(
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
+        return (request, response, exception) -> exceptionResolver.resolveException(request, response, null, exception);
+    }
+
+    @Bean
+    AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) {
+        return configuration.getAuthenticationManager();
     }
 
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
-    }
-
-    private BearerTokenResolver ignoringTokensOnPublicPaths() {
-        BearerTokenResolver header = new DefaultBearerTokenResolver();
-        return request -> PUBLIC_PATHS.matches(request) ? null : header.resolve(request);
     }
 }
