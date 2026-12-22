@@ -1,6 +1,6 @@
 # BookingSystem
 
-A hotel booking backend built with Spring Boot. Hotel managers publish hotels, rooms and daily inventory with demand-based prices. Guests search, reserve, pay through Stripe Checkout and can cancel for a full refund. See [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) for the specification and [docs/PROGRESS.md](docs/PROGRESS.md) for status.
+A hotel booking backend built with Spring Boot. Hotel managers publish hotels, rooms and daily inventory with demand-based prices. Guests search, reserve, pay through Stripe Checkout and can cancel for a full refund.
 
 ## Stack
 
