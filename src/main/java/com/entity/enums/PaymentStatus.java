@@ -3,5 +3,7 @@ package com.entity.enums;
 public enum PaymentStatus {
     PENDING,
     CONFIRMED,
-    CANCELLED
+    CANCELLED,
+    REFUND_PENDING,
+    REFUNDED
 }

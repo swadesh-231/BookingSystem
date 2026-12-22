@@ -3,8 +3,10 @@ package com.controller;
 import com.dto.booking.BookingRequest;
 import com.dto.booking.BookingResponse;
 import com.dto.booking.BookingStatusResponse;
+import com.dto.payment.PaymentInitResponse;
 import com.security.AuthenticatedUser;
 import com.service.BookingService;
+import com.service.PaymentService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -26,6 +28,7 @@ import java.util.Set;
 public class BookingController {
 
     private final BookingService bookingService;
+    private final PaymentService paymentService;
 
     @PostMapping("/init")
     public BookingResponse reserve(@AuthenticationPrincipal AuthenticatedUser user,
@@ -37,6 +40,12 @@ public class BookingController {
     public BookingResponse addGuests(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long bookingId,
                                      @RequestBody @NotEmpty Set<@NotNull @Positive Long> guestIds) {
         return bookingService.addGuests(user.id(), bookingId, guestIds);
+    }
+
+    @PostMapping("/{bookingId}/payments")
+    public PaymentInitResponse startPayment(@AuthenticationPrincipal AuthenticatedUser user,
+                                            @PathVariable Long bookingId) {
+        return paymentService.startPayment(user.id(), bookingId);
     }
 
     @GetMapping("/{bookingId}/status")

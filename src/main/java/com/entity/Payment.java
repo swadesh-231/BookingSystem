@@ -45,6 +45,7 @@ public class Payment {
 
     private String providerOrderId;
 
+    @Column(columnDefinition = "text")
     private String checkoutUrl;
 
     @CreationTimestamp

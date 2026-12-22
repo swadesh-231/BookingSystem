@@ -33,6 +33,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String VALIDATION_FAILED = "Validation failed";
     private static final String INVALID_VALUE = "is not a valid value";
+    private static final String PAYMENT_FAILED = "The payment could not be started. Please try again";
     private static final String UNEXPECTED_ERROR = "Something went wrong";
 
     private final Clock clock;
@@ -45,6 +46,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     ResponseEntity<Object> handleConflict(ConflictException exception) {
         return respond(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidWebhookException.class)
+    ResponseEntity<Object> handleInvalidWebhook(InvalidWebhookException exception) {
+        return respond(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(PaymentGatewayException.class)
+    ResponseEntity<Object> handlePaymentGateway(PaymentGatewayException exception) {
+        log.error("Payment provider call failed", exception);
+        return respond(HttpStatus.BAD_GATEWAY, PAYMENT_FAILED);
     }
 
     @ExceptionHandler(AuthenticationException.class)

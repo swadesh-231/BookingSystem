@@ -6,6 +6,7 @@ import com.config.PostgresTestConfig;
 import com.entity.enums.BookingStatus;
 import com.entity.enums.Role;
 import com.security.JwtService;
+import com.service.payment.PaymentGateway;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,6 +16,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -36,6 +38,9 @@ public abstract class AcceptanceTest {
 
     @Autowired
     protected JdbcTemplate jdbc;
+
+    @MockitoBean
+    protected PaymentGateway paymentGateway;
 
     @Autowired
     private JwtService jwtService;

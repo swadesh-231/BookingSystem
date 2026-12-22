@@ -67,6 +67,18 @@
     {
       "key": "bookingId",
       "value": ""
+    },
+    {
+      "key": "sessionUrl",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    },
+    {
+      "key": "webhookSecret",
+      "value": "whsec_dummy"
     }
   ],
   "item": [
@@ -2482,6 +2494,325 @@
               }
             ],
             "url": "{{baseUrl}}/admin/hotels/{{hotelId}}/rooms/{{roomId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 409', () => pm.response.to.have.status(409));",
+                  "pm.test('error is CONFLICT', () => pm.expect(pm.response.json().error.status).to.eql('CONFLICT'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "item": [
+        {
+          "name": "Pay another user's booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/payments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('error is FORBIDDEN', () => pm.expect(pm.response.json().error.status).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/payments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('sessionUrl', pm.response.json().data.sessionUrl);",
+                  "pm.collectionVariables.set('sessionId', pm.response.json().data.sessionUrl.match(/cs_[A-Za-z0-9_]+/)[0]);",
+                  "pm.test('returns a Stripe address', () => pm.expect(pm.response.json().data.sessionUrl).to.match(/^https:\\/\\/checkout\\.stripe\\.com/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start payment again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/payments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('returns the same address', () => pm.expect(pm.response.json().data.sessionUrl).to.eql(pm.collectionVariables.get('sessionUrl')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forged payment event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Stripe-Signature",
+                "value": "t=1,v1=00"
+              }
+            ],
+            "url": "{{baseUrl}}/webhook/payment",
+            "body": {
+              "mode": "raw",
+              "raw": "{{eventBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is BAD_REQUEST', () => pm.expect(pm.response.json().error.status).to.eql('BAD_REQUEST'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('eventType', 'checkout.session.completed');",
+                  "const time = Math.floor(Date.now() / 1000);",
+                  "const body = JSON.stringify({id: 'evt_' + time, object: 'event', type: pm.variables.get('eventType'), data: {object: {id: pm.collectionVariables.get('sessionId'), object: 'checkout.session', payment_status: 'paid', payment_intent: 'pi_' + pm.collectionVariables.get('sessionId')}}});",
+                  "pm.variables.set('eventBody', body);",
+                  "pm.variables.set('eventSignature', `t=${time},v1=${CryptoJS.HmacSHA256(time + '.' + body, pm.collectionVariables.get('webhookSecret'))}`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forged event changed nothing",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('payment is pending', () => pm.expect(pm.response.json().data.bookingStatus).to.eql('PAYMENTS_PENDING'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Stripe-Signature",
+                "value": "{{eventSignature}}"
+              }
+            ],
+            "url": "{{baseUrl}}/webhook/payment",
+            "body": {
+              "mode": "raw",
+              "raw": "{{eventBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('eventType', 'checkout.session.completed');",
+                  "const time = Math.floor(Date.now() / 1000);",
+                  "const body = JSON.stringify({id: 'evt_' + time, object: 'event', type: pm.variables.get('eventType'), data: {object: {id: pm.collectionVariables.get('sessionId'), object: 'checkout.session', payment_status: 'paid', payment_intent: 'pi_' + pm.collectionVariables.get('sessionId')}}});",
+                  "pm.variables.set('eventBody', body);",
+                  "pm.variables.set('eventSignature', `t=${time},v1=${CryptoJS.HmacSHA256(time + '.' + body, pm.collectionVariables.get('webhookSecret'))}`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repeated payment event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Stripe-Signature",
+                "value": "{{eventSignature}}"
+              }
+            ],
+            "url": "{{baseUrl}}/webhook/payment",
+            "body": {
+              "mode": "raw",
+              "raw": "{{eventBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('eventType', 'checkout.session.completed');",
+                  "const time = Math.floor(Date.now() / 1000);",
+                  "const body = JSON.stringify({id: 'evt_' + time, object: 'event', type: pm.variables.get('eventType'), data: {object: {id: pm.collectionVariables.get('sessionId'), object: 'checkout.session', payment_status: 'paid', payment_intent: 'pi_' + pm.collectionVariables.get('sessionId')}}});",
+                  "pm.variables.set('eventBody', body);",
+                  "pm.variables.set('eventSignature', `t=${time},v1=${CryptoJS.HmacSHA256(time + '.' + body, pm.collectionVariables.get('webhookSecret'))}`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Booking is confirmed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is confirmed', () => pm.expect(pm.response.json().data.bookingStatus).to.eql('CONFIRMED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inventory is booked once",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/inventory/rooms/{{roomId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const night = pm.response.json().data.find(i => i.date === pm.collectionVariables.get('checkIn'));",
+                  "pm.test('units are booked', () => pm.expect([night.bookedCount, night.reservedCount]).to.eql([2, 0]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay a confirmed booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/payments"
           },
           "event": [
             {

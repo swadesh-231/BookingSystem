@@ -17,6 +17,10 @@ public class StayUnits {
         change(booking, booking.getRoomsCount(), 0);
     }
 
+    public void confirm(Booking booking) {
+        change(booking, -booking.getRoomsCount(), booking.getRoomsCount());
+    }
+
     public void releaseReserved(Booking booking) {
         change(booking, -booking.getRoomsCount(), 0);
     }

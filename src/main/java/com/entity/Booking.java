@@ -70,9 +70,6 @@ public class Booking {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
 
-    @Column(unique = true, length = 255)
-    private String paymentSessionId;
-
     @Column(nullable = false)
     private Instant expiresAt;
 
