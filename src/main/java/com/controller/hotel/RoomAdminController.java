@@ -2,12 +2,11 @@ package com.controller.hotel;
 
 import com.dto.room.RoomRequest;
 import com.dto.room.RoomResponse;
-import com.security.AuthenticatedUser;
+import com.security.user.CurrentUser;
 import com.service.RoomService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,35 +25,33 @@ import java.util.List;
 public class RoomAdminController {
 
     private final RoomService roomService;
+    private final CurrentUser currentUser;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public RoomResponse createRoom(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId,
-                                   @Valid @RequestBody RoomRequest request) {
-        return roomService.createRoom(user.id(), hotelId, request);
+    public RoomResponse createRoom(@PathVariable Long hotelId, @Valid @RequestBody RoomRequest request) {
+        return roomService.createRoom(currentUser.id(), hotelId, request);
     }
 
     @GetMapping
-    public List<RoomResponse> getRooms(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId) {
-        return roomService.getRooms(user.id(), hotelId);
+    public List<RoomResponse> getRooms(@PathVariable Long hotelId) {
+        return roomService.getRooms(currentUser.id(), hotelId);
     }
 
     @GetMapping("/{roomId}")
-    public RoomResponse getRoom(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId,
-                                @PathVariable Long roomId) {
-        return roomService.getRoom(user.id(), hotelId, roomId);
+    public RoomResponse getRoom(@PathVariable Long hotelId, @PathVariable Long roomId) {
+        return roomService.getRoom(currentUser.id(), hotelId, roomId);
     }
 
     @PutMapping("/{roomId}")
-    public RoomResponse updateRoom(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId,
+    public RoomResponse updateRoom(@PathVariable Long hotelId,
                                    @PathVariable Long roomId, @Valid @RequestBody RoomRequest request) {
-        return roomService.updateRoom(user.id(), hotelId, roomId, request);
+        return roomService.updateRoom(currentUser.id(), hotelId, roomId, request);
     }
 
     @DeleteMapping("/{roomId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteRoom(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId,
-                           @PathVariable Long roomId) {
-        roomService.deleteRoom(user.id(), hotelId, roomId);
+    public void deleteRoom(@PathVariable Long hotelId, @PathVariable Long roomId) {
+        roomService.deleteRoom(currentUser.id(), hotelId, roomId);
     }
 }

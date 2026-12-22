@@ -10,17 +10,21 @@ import com.mapper.UserMapper;
 import com.repository.UserRepository;
 import com.security.dto.AuthTokens;
 import com.security.jwt.JwtService;
+import com.security.user.CustomUserDetails;
+import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.EnumSet;
 import java.util.Locale;
-import java.util.Optional;
 
 @Service
+@RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
     private static final String EMAIL_CONSTRAINT_PREFIX = "users_email";
@@ -29,16 +33,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-    private final String unknownUserHash;
-
-    public AuthServiceImpl(UserRepository userRepository, UserMapper userMapper,
-                           PasswordEncoder passwordEncoder, JwtService jwtService) {
-        this.userRepository = userRepository;
-        this.userMapper = userMapper;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
-        this.unknownUserHash = passwordEncoder.encode("unknown-user");
-    }
+    private final AuthenticationManager authenticationManager;
 
     @Override
     public UserResponse signUp(SignUpRequest request) {
@@ -61,13 +56,8 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthTokens logIn(LoginRequest request) {
-        Optional<User> user = userRepository.findByEmail(normalize(request.email()));
-        String hash = user.map(User::getPassword).orElse(unknownUserHash);
-        boolean passwordMatches = passwordEncoder.matches(request.password(), hash);
-        return user.filter(found -> passwordMatches)
-                .map(found -> new AuthTokens(
-                        jwtService.createAccessToken(found.getId()), jwtService.createRefreshToken(found.getId())))
-                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+        Long userId = authenticate(request).user().getId();
+        return new AuthTokens(jwtService.createAccessToken(userId), jwtService.createRefreshToken(userId));
     }
 
     @Override
@@ -77,6 +67,15 @@ public class AuthServiceImpl implements AuthService {
             throw new BadCredentialsException("Invalid or expired token");
         }
         return jwtService.createAccessToken(userId);
+    }
+
+    private CustomUserDetails authenticate(LoginRequest request) {
+        try {
+            return (CustomUserDetails) authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password())).getPrincipal();
+        } catch (BadCredentialsException exception) {
+            throw new BadCredentialsException("Invalid email or password", exception);
+        }
     }
 
     private boolean isEmailTaken(DataIntegrityViolationException exception) {

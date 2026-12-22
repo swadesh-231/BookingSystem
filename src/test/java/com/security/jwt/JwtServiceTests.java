@@ -8,6 +8,7 @@ import com.nimbusds.jwt.PlainJWT;
 import com.nimbusds.jwt.SignedJWT;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.oauth2.jwt.JwtException;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -26,7 +27,7 @@ class JwtServiceTests {
 
     @Test
     void readsBackUserId() {
-        assertThat(jwtService.readAccessToken(jwtService.createAccessToken(42L))).isEqualTo(42L);
+        assertThat(readAccess(jwtService, jwtService.createAccessToken(42L))).isEqualTo(42L);
         assertThat(jwtService.readRefreshToken(jwtService.createRefreshToken(42L))).isEqualTo(42L);
     }
 
@@ -35,15 +36,15 @@ class JwtServiceTests {
         String accessToken = jwtService.createAccessToken(42L);
         String refreshToken = jwtService.createRefreshToken(42L);
 
-        assertThat(serviceAt(NOW.plusSeconds(599)).readAccessToken(accessToken)).isEqualTo(42L);
-        assertRejected(() -> serviceAt(NOW.plusSeconds(601)).readAccessToken(accessToken));
+        assertThat(readAccess(serviceAt(NOW.plusSeconds(599)), accessToken)).isEqualTo(42L);
+        assertRejectedAccess(serviceAt(NOW.plusSeconds(601)), accessToken);
         assertThat(serviceAt(NOW.plusSeconds(3599)).readRefreshToken(refreshToken)).isEqualTo(42L);
         assertRejected(() -> serviceAt(NOW.plusSeconds(3601)).readRefreshToken(refreshToken));
     }
 
     @Test
     void rejectsTheOtherTokenKind() {
-        assertRejected(() -> jwtService.readAccessToken(jwtService.createRefreshToken(42L)));
+        assertRejectedAccess(jwtService, jwtService.createRefreshToken(42L));
         assertRejected(() -> jwtService.readRefreshToken(jwtService.createAccessToken(42L)));
     }
 
@@ -52,14 +53,14 @@ class JwtServiceTests {
         String[] original = jwtService.createAccessToken(42L).split("\\.");
         String[] other = jwtService.createAccessToken(43L).split("\\.");
 
-        assertRejected(() -> jwtService.readAccessToken(original[0] + "." + other[1] + "." + original[2]));
+        assertRejectedAccess(jwtService, original[0] + "." + other[1] + "." + original[2]);
     }
 
     @Test
     void rejectsUnsignedToken() {
         String token = new PlainJWT(new JWTClaimsSet.Builder().subject("42").build()).serialize();
 
-        assertRejected(() -> jwtService.readAccessToken(token));
+        assertRejectedAccess(jwtService, token);
     }
 
     @Test
@@ -68,11 +69,19 @@ class JwtServiceTests {
                 new JWTClaimsSet.Builder().subject("42").build());
         token.sign(new MACSigner(PROPERTIES.accessSecret()));
 
-        assertRejected(() -> jwtService.readAccessToken(token.serialize()));
+        assertRejectedAccess(jwtService, token.serialize());
     }
 
     private static JwtService serviceAt(Instant instant) {
         return new JwtService(PROPERTIES, Clock.fixed(instant, ZoneOffset.UTC));
+    }
+
+    private static Long readAccess(JwtService service, String token) {
+        return Long.valueOf(service.accessTokenDecoder().decode(token).getSubject());
+    }
+
+    private static void assertRejectedAccess(JwtService service, String token) {
+        assertThatExceptionOfType(JwtException.class).isThrownBy(() -> service.accessTokenDecoder().decode(token));
     }
 
     private static void assertRejected(Runnable read) {

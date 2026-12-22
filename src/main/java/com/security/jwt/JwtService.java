@@ -43,8 +43,8 @@ public class JwtService {
         return create(refreshTokens, userId);
     }
 
-    public Long readAccessToken(String token) {
-        return read(accessTokens, token);
+    public JwtDecoder accessTokenDecoder() {
+        return accessTokens.decoder();
     }
 
     public Long readRefreshToken(String token) {
@@ -64,17 +64,21 @@ public class JwtService {
 
     private Long read(TokenKind kind, String token) {
         try {
-            Jwt jwt = kind.decoder().decode(token);
-            if (jwt.getExpiresAt() == null) {
-                throw invalidToken(null);
-            }
-            return Long.valueOf(jwt.getSubject());
-        } catch (JwtException | NumberFormatException exception) {
+            return userIdOf(kind.decoder().decode(token));
+        } catch (JwtException exception) {
             throw invalidToken(exception);
         }
     }
 
-    private BadCredentialsException invalidToken(Exception cause) {
+    static Long userIdOf(Jwt token) {
+        try {
+            return Long.valueOf(token.getSubject());
+        } catch (NumberFormatException exception) {
+            throw invalidToken(exception);
+        }
+    }
+
+    private static BadCredentialsException invalidToken(Exception cause) {
         return new BadCredentialsException("Invalid or expired token", cause);
     }
 
@@ -82,6 +86,7 @@ public class JwtService {
         SecretKey key = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         JwtTimestampValidator timestampValidator = new JwtTimestampValidator(Duration.ZERO);
         timestampValidator.setClock(clock);
+        timestampValidator.setAllowEmptyExpiryClaim(false);
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
         decoder.setJwtValidator(timestampValidator);
         return new TokenKind(new NimbusJwtEncoder(new ImmutableSecret<>(key)), decoder, Duration.ofMillis(lifetimeMs));

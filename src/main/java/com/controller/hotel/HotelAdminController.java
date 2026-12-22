@@ -5,13 +5,12 @@ import com.dto.hotel.HotelReportRequest;
 import com.dto.hotel.HotelReportResponse;
 import com.dto.hotel.HotelRequest;
 import com.dto.hotel.HotelResponse;
-import com.security.AuthenticatedUser;
+import com.security.user.CurrentUser;
 import com.service.HotelService;
 import com.service.ReportService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -32,51 +31,48 @@ public class HotelAdminController {
 
     private final HotelService hotelService;
     private final ReportService reportService;
+    private final CurrentUser currentUser;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public HotelResponse createHotel(@AuthenticationPrincipal AuthenticatedUser user,
-                                     @Valid @RequestBody HotelRequest request) {
-        return hotelService.createHotel(user.id(), request);
+    public HotelResponse createHotel(@Valid @RequestBody HotelRequest request) {
+        return hotelService.createHotel(currentUser.id(), request);
     }
 
     @GetMapping
-    public List<HotelResponse> getHotels(@AuthenticationPrincipal AuthenticatedUser user) {
-        return hotelService.getHotels(user.id());
+    public List<HotelResponse> getHotels() {
+        return hotelService.getHotels(currentUser.id());
     }
 
     @GetMapping("/{hotelId}")
-    public HotelResponse getHotel(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId) {
-        return hotelService.getHotel(user.id(), hotelId);
+    public HotelResponse getHotel(@PathVariable Long hotelId) {
+        return hotelService.getHotel(currentUser.id(), hotelId);
     }
 
     @PutMapping("/{hotelId}")
-    public HotelResponse updateHotel(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId,
-                                     @Valid @RequestBody HotelRequest request) {
-        return hotelService.updateHotel(user.id(), hotelId, request);
+    public HotelResponse updateHotel(@PathVariable Long hotelId, @Valid @RequestBody HotelRequest request) {
+        return hotelService.updateHotel(currentUser.id(), hotelId, request);
     }
 
     @PatchMapping("/{hotelId}/activate")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void activateHotel(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId) {
-        hotelService.activateHotel(user.id(), hotelId);
+    public void activateHotel(@PathVariable Long hotelId) {
+        hotelService.activateHotel(currentUser.id(), hotelId);
     }
 
     @GetMapping("/{hotelId}/bookings")
-    public List<BookingResponse> getBookings(@AuthenticationPrincipal AuthenticatedUser user,
-                                             @PathVariable Long hotelId) {
-        return reportService.getBookings(user.id(), hotelId);
+    public List<BookingResponse> getBookings(@PathVariable Long hotelId) {
+        return reportService.getBookings(currentUser.id(), hotelId);
     }
 
     @GetMapping("/{hotelId}/reports")
-    public HotelReportResponse getReport(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId,
-                                         @Valid HotelReportRequest request) {
-        return reportService.getReport(user.id(), hotelId, request);
+    public HotelReportResponse getReport(@PathVariable Long hotelId, @Valid HotelReportRequest request) {
+        return reportService.getReport(currentUser.id(), hotelId, request);
     }
 
     @DeleteMapping("/{hotelId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteHotel(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId) {
-        hotelService.deleteHotel(user.id(), hotelId);
+    public void deleteHotel(@PathVariable Long hotelId) {
+        hotelService.deleteHotel(currentUser.id(), hotelId);
     }
 }

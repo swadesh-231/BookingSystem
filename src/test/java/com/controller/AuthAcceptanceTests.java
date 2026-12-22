@@ -197,6 +197,27 @@ class AuthAcceptanceTests extends AcceptanceTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void showsPublicPagesDespiteStaleToken() throws Exception {
+        callWithToken("/v3/api-docs", accessToken(1L, Instant.now().minusSeconds(1))).andExpect(status().isOk());
+        callWithToken("/hotels/999999/info", "garbage").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsSignedTokensWithoutUsableClaims() throws Exception {
+        signUp("Asha", "asha@example.com", "correct-horse");
+        String userId = userId("asha@example.com").toString();
+        Date later = Date.from(Instant.now().plusSeconds(60));
+
+        expectAuthenticated(signed(new JWTClaimsSet.Builder().subject(userId).expirationTime(later).build()));
+        for (JWTClaimsSet claims : new JWTClaimsSet[]{
+                new JWTClaimsSet.Builder().subject(userId).build(),
+                new JWTClaimsSet.Builder().expirationTime(later).build(),
+                new JWTClaimsSet.Builder().subject("asha@example.com").expirationTime(later).build()}) {
+            expectUnauthorized(callWithToken(PROTECTED_PATH, signed(claims)));
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"/admin/hotels", "/users/profile", "/bookings/1/status", "/actuator/metrics", "/unknown"})
     void requiresLoginOutsidePublicPaths(String path) throws Exception {
@@ -267,11 +288,15 @@ class AuthAcceptanceTests extends AcceptanceTest {
     }
 
     private String accessToken(Long userId, Instant expiresAt) throws JOSEException {
-        SignedJWT token = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), new JWTClaimsSet.Builder()
+        return signed(new JWTClaimsSet.Builder()
                 .subject(userId.toString())
                 .issueTime(Date.from(expiresAt.minusSeconds(600)))
                 .expirationTime(Date.from(expiresAt))
                 .build());
+    }
+
+    private String signed(JWTClaimsSet claims) throws JOSEException {
+        SignedJWT token = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims);
         token.sign(new MACSigner(ACCESS_SECRET));
         return token.serialize();
     }

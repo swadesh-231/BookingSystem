@@ -1,6 +1,5 @@
 package com.config;
 
-import com.security.AuthenticatedUser;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -16,7 +15,6 @@ import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springdoc.core.customizers.OpenApiCustomizer;
-import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -30,10 +28,6 @@ public class OpenApiConfig {
     private static final String ERROR_SCHEMA = "ErrorResponse";
     private static final String JSON = org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
     private static final List<String> PROTECTED_PATHS = List.of("/admin/", "/users/", "/bookings/");
-
-    static {
-        SpringDocUtils.getConfig().addRequestWrapperToIgnore(AuthenticatedUser.class);
-    }
 
     @Bean
     OpenAPI bookingSystemApi() {

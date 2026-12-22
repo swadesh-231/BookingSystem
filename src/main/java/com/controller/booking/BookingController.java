@@ -4,7 +4,7 @@ import com.dto.booking.BookingRequest;
 import com.dto.booking.BookingResponse;
 import com.dto.booking.BookingStatusResponse;
 import com.dto.payment.PaymentInitResponse;
-import com.security.AuthenticatedUser;
+import com.security.user.CurrentUser;
 import com.service.BookingService;
 import com.service.CancellationService;
 import com.service.PaymentService;
@@ -14,7 +14,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,34 +32,32 @@ public class BookingController {
     private final BookingService bookingService;
     private final PaymentService paymentService;
     private final CancellationService cancellationService;
+    private final CurrentUser currentUser;
 
     @PostMapping("/init")
-    public BookingResponse reserve(@AuthenticationPrincipal AuthenticatedUser user,
-                                   @Valid @RequestBody BookingRequest request) {
-        return bookingService.reserve(user.id(), request);
+    public BookingResponse reserve(@Valid @RequestBody BookingRequest request) {
+        return bookingService.reserve(currentUser.id(), request);
     }
 
     @PostMapping("/{bookingId}/addGuests")
-    public BookingResponse addGuests(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long bookingId,
+    public BookingResponse addGuests(@PathVariable Long bookingId,
                                      @RequestBody @NotEmpty Set<@NotNull @Positive Long> guestIds) {
-        return bookingService.addGuests(user.id(), bookingId, guestIds);
+        return bookingService.addGuests(currentUser.id(), bookingId, guestIds);
     }
 
     @PostMapping("/{bookingId}/payments")
-    public PaymentInitResponse startPayment(@AuthenticationPrincipal AuthenticatedUser user,
-                                            @PathVariable Long bookingId) {
-        return paymentService.startPayment(user.id(), bookingId);
+    public PaymentInitResponse startPayment(@PathVariable Long bookingId) {
+        return paymentService.startPayment(currentUser.id(), bookingId);
     }
 
     @PostMapping("/{bookingId}/cancel")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void cancel(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long bookingId) {
-        cancellationService.cancel(user.id(), bookingId);
+    public void cancel(@PathVariable Long bookingId) {
+        cancellationService.cancel(currentUser.id(), bookingId);
     }
 
     @GetMapping("/{bookingId}/status")
-    public BookingStatusResponse getStatus(@AuthenticationPrincipal AuthenticatedUser user,
-                                           @PathVariable Long bookingId) {
-        return bookingService.getStatus(user.id(), bookingId);
+    public BookingStatusResponse getStatus(@PathVariable Long bookingId) {
+        return bookingService.getStatus(currentUser.id(), bookingId);
     }
 }
