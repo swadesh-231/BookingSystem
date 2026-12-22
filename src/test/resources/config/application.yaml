@@ -3,6 +3,7 @@ spring:
     url: jdbc:postgresql://replaced-by-testcontainers/none
 
 app:
+  frontend-url: https://shop.example
   pricing:
     holidays: 2026-12-25
   scheduling:
