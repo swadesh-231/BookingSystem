@@ -6,5 +6,5 @@ public interface PaymentGateway {
 
     boolean expireSession(String sessionId);
 
-    void refund(Long paymentId, String providerPaymentId);
+    void refund(String providerPaymentId);
 }

@@ -42,7 +42,7 @@ public class StripePaymentGateway implements PaymentGateway {
     @Override
     public CheckoutSession createSession(CheckoutRequest request) {
         try {
-            Session session = sessions().create(sessionParams(request), idempotent("checkout-" + request.paymentId()));
+            Session session = sessions().create(sessionParams(request), idempotent("checkout-" + request.reference()));
             return new CheckoutSession(session.getId(), session.getUrl());
         } catch (StripeException exception) {
             throw isRefusal(exception)
@@ -63,12 +63,12 @@ public class StripePaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public void refund(Long paymentId, String providerPaymentId) {
+    public void refund(String providerPaymentId) {
         try {
             List<Refund> earlier = stripe.v1().refunds()
                     .list(RefundListParams.builder().setPaymentIntent(providerPaymentId).build()).getData();
             if (earlier.stream().allMatch(this::isUnsuccessful)) {
-                createRefund(providerPaymentId, "refund-" + paymentId + "-" + earlier.size());
+                createRefund(providerPaymentId, "refund-" + providerPaymentId + "-" + earlier.size());
             }
         } catch (StripeException exception) {
             throw failure(exception);
@@ -88,7 +88,7 @@ public class StripePaymentGateway implements PaymentGateway {
         return SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
                 .setIntegrationIdentifier(INTEGRATION)
-                .setClientReferenceId(request.paymentId().toString())
+                .setClientReferenceId(request.reference().toString())
                 .setCustomerEmail(request.customerEmail())
                 .setExpiresAt(request.expiresAt().getEpochSecond())
                 .setSuccessUrl(returnUrl)

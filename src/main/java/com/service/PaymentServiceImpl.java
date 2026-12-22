@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -78,13 +79,13 @@ public class PaymentServiceImpl implements PaymentService {
 
     private Optional<Long> findPaymentId(CheckoutEvent event) {
         return paymentRepository.findIdBySession(PaymentProvider.STRIPE, event.sessionId())
-                .or(() -> parseReference(event.reference()).filter(paymentRepository::existsById));
+                .or(() -> parseReference(event.reference()).flatMap(paymentRepository::findIdByReference));
     }
 
-    private Optional<Long> parseReference(String reference) {
+    private Optional<UUID> parseReference(String reference) {
         try {
-            return Optional.ofNullable(reference).map(Long::valueOf);
-        } catch (NumberFormatException exception) {
+            return Optional.ofNullable(reference).map(UUID::fromString);
+        } catch (IllegalArgumentException exception) {
             return Optional.empty();
         }
     }

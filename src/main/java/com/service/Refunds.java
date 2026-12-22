@@ -17,7 +17,7 @@ public class Refunds {
 
     public void refund(Long paymentId) {
         paymentRecords.findPaymentToRefund(paymentId).ifPresent(providerPaymentId -> {
-            paymentGateway.refund(paymentId, providerPaymentId);
+            paymentGateway.refund(providerPaymentId);
             paymentRecords.markRefunded(paymentId);
         });
     }

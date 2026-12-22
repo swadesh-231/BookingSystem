@@ -51,7 +51,7 @@ class CancellationAcceptanceTests extends PaymentFixture {
         assertThat(statusOf(booking)).isEqualTo("CANCELLED");
         assertThat(paymentStatusOf(booking)).isEqualTo("REFUNDED");
         assertThat(counts()).isEmpty();
-        verify(paymentGateway).refund(paymentId(booking), "pi_" + sessionOf(booking));
+        verify(paymentGateway).refund("pi_" + sessionOf(booking));
     }
 
     @Test
@@ -73,7 +73,7 @@ class CancellationAcceptanceTests extends PaymentFixture {
         cancel(asha, booking).andExpect(status().isConflict()).andExpect(jsonPath("$.error.status").value("CONFLICT"));
 
         assertThat(statusOf(booking)).isEqualTo(state.name());
-        verify(paymentGateway, never()).refund(any(), any());
+        verify(paymentGateway, never()).refund(any());
     }
 
     @Test
@@ -94,12 +94,12 @@ class CancellationAcceptanceTests extends PaymentFixture {
     @Test
     void staysCancelledWhileTheRefundIsRetried() throws Exception {
         Long booking = confirmed(asha, 1, 1);
-        doThrow(new PaymentGatewayException("down", null)).when(paymentGateway).refund(any(), any());
+        doThrow(new PaymentGatewayException("down", null)).when(paymentGateway).refund(any());
 
         cancel(asha, booking).andExpect(status().isNoContent());
         assertThat(statusOf(booking) + " " + paymentStatusOf(booking)).isEqualTo("CANCELLED REFUND_PENDING");
 
-        doNothing().when(paymentGateway).refund(any(), any());
+        doNothing().when(paymentGateway).refund(any());
         refundRetryJob.retryRefunds();
         assertThat(statusOf(booking) + " " + paymentStatusOf(booking)).isEqualTo("CANCELLED REFUNDED");
         assertThat(counts()).isEmpty();
@@ -121,7 +121,7 @@ class CancellationAcceptanceTests extends PaymentFixture {
         }
 
         expectCountsToMatchBookings();
-        verify(paymentGateway, times(1)).refund(any(), any());
+        verify(paymentGateway, times(1)).refund(any());
     }
 
     @Test
@@ -132,7 +132,7 @@ class CancellationAcceptanceTests extends PaymentFixture {
         deliver("checkout.session.completed", sessionOf(booking), "paid").andExpect(status().isNoContent());
 
         assertThat(statusOf(booking) + " " + paymentStatusOf(booking)).isEqualTo("CANCELLED REFUNDED");
-        verify(paymentGateway, times(1)).refund(any(), any());
+        verify(paymentGateway, times(1)).refund(any());
     }
 
     @Test
@@ -149,9 +149,5 @@ class CancellationAcceptanceTests extends PaymentFixture {
 
     private ResultActions cancel(Long userId, Long bookingId) throws Exception {
         return callAs(userId, POST, "/bookings/" + bookingId + "/cancel");
-    }
-
-    private Long paymentId(Long bookingId) {
-        return jdbc.queryForObject("select id from payments where booking_id = ?", Long.class, bookingId);
     }
 }

@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 class StripePaymentGatewayTests {
 
     private static final Instant SESSION_END = Instant.ofEpochSecond(1_800_000_000L);
+    private static final UUID REFERENCE = UUID.fromString("5d0f3a52-4f0b-4a55-9d0e-1c1f0b1f2a3b");
     private static final String NO_REFUNDS = "{\"object\": \"list\", \"data\": []}";
 
     private FakeStripe stripe;
@@ -46,10 +48,10 @@ class StripePaymentGatewayTests {
         assertThat(session).isEqualTo(new CheckoutSession("cs_1", "https://checkout.stripe.com/c/cs_1"));
         FakeStripe.Call call = stripe.calls().getFirst();
         assertThat(call.request()).isEqualTo("POST /v1/checkout/sessions");
-        assertThat(call.idempotencyKey()).isEqualTo("checkout-7");
+        assertThat(call.idempotencyKey()).isEqualTo("checkout-" + REFERENCE);
         assertThat(call.body().split("&")).contains(
                 "mode=payment",
-                "client_reference_id=7",
+                "client_reference_id=" + REFERENCE,
                 "expires_at=1800000000",
                 "customer_email=asha@example.com",
                 "success_url=https://shop.example/payments/12/status",
@@ -125,12 +127,12 @@ class StripePaymentGatewayTests {
     void refundsWholePayment() {
         stripe.answer(200, NO_REFUNDS).answer(200, refund("succeeded"));
 
-        gateway.refund(7L, "pi_1");
+        gateway.refund("pi_1");
 
         assertThat(stripe.calls()).extracting(FakeStripe.Call::request)
                 .containsExactly("GET /v1/refunds?payment_intent=pi_1", "POST /v1/refunds");
         assertThat(stripe.calls().get(1).body()).isEqualTo("payment_intent=pi_1");
-        assertThat(stripe.calls().get(1).idempotencyKey()).isEqualTo("refund-7-0");
+        assertThat(stripe.calls().get(1).idempotencyKey()).isEqualTo("refund-pi_1-0");
     }
 
     @ParameterizedTest
@@ -138,7 +140,7 @@ class StripePaymentGatewayTests {
     void doesNotRefundTwice(String state) {
         stripe.answer(200, "{\"object\": \"list\", \"data\": [" + refund(state) + "]}");
 
-        gateway.refund(7L, "pi_1");
+        gateway.refund("pi_1");
 
         assertThat(stripe.calls()).hasSize(1);
     }
@@ -147,9 +149,9 @@ class StripePaymentGatewayTests {
     void triesAgainWithNewKeyAfterFailedRefund() {
         stripe.answer(200, "{\"object\": \"list\", \"data\": [" + refund("failed") + "]}").answer(200, refund("pending"));
 
-        gateway.refund(7L, "pi_1");
+        gateway.refund("pi_1");
 
-        assertThat(stripe.calls().get(1).idempotencyKey()).isEqualTo("refund-7-1");
+        assertThat(stripe.calls().get(1).idempotencyKey()).isEqualTo("refund-pi_1-1");
     }
 
     @ParameterizedTest
@@ -157,11 +159,11 @@ class StripePaymentGatewayTests {
     void reportsRefundThatDidNotSucceed(int status, String state) {
         stripe.answer(200, NO_REFUNDS).answer(status, status == 200 ? refund(state) : "{\"error\": {\"type\": \"api_error\"}}");
 
-        assertThatExceptionOfType(PaymentGatewayException.class).isThrownBy(() -> gateway.refund(7L, "pi_1"));
+        assertThatExceptionOfType(PaymentGatewayException.class).isThrownBy(() -> gateway.refund("pi_1"));
     }
 
     private CheckoutRequest request(String amount, String currency) {
-        return new CheckoutRequest(7L, 12L, new BigDecimal(amount), currency, "2026-04-01 to 2026-04-03, 2 rooms",
+        return new CheckoutRequest(7L, REFERENCE, 12L, new BigDecimal(amount), currency, "2026-04-01 to 2026-04-03, 2 rooms",
                 "asha@example.com", SESSION_END);
     }
 

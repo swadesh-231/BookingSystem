@@ -30,19 +30,19 @@ class RefundRetryJobTests extends PaymentFixture {
         Long booking = awaitingPayment(asha, 1, 1);
         String session = sessionOf(booking);
         deliver("checkout.session.expired", session, "unpaid");
-        doThrow(new PaymentGatewayException("down", null)).when(paymentGateway).refund(any(), any());
+        doThrow(new PaymentGatewayException("down", null)).when(paymentGateway).refund(any());
         deliver("checkout.session.completed", session, "paid").andExpect(status().isNoContent());
 
         job.retryRefunds();
         assertThat(paymentStatusOf(booking)).isEqualTo("REFUND_PENDING");
 
-        doNothing().when(paymentGateway).refund(any(), any());
+        doNothing().when(paymentGateway).refund(any());
         job.retryRefunds();
         assertThat(paymentStatusOf(booking)).isEqualTo("REFUNDED");
 
         clearInvocations(paymentGateway);
         job.retryRefunds();
-        verify(paymentGateway, never()).refund(any(), any());
+        verify(paymentGateway, never()).refund(any());
     }
 
     @Test
@@ -52,6 +52,6 @@ class RefundRetryJobTests extends PaymentFixture {
 
         job.retryRefunds();
 
-        verify(paymentGateway, never()).refund(any(), any());
+        verify(paymentGateway, never()).refund(any());
     }
 }

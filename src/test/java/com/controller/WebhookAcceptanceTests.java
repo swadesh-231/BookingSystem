@@ -72,7 +72,7 @@ class WebhookAcceptanceTests extends PaymentFixture {
 
         assertThat(counts()).containsExactly("2026-04-01 reserved 0 booked 1");
         assertThat(paymentStatusOf(booking)).isEqualTo("CONFIRMED");
-        verify(paymentGateway, never()).refund(any(), any());
+        verify(paymentGateway, never()).refund(any());
     }
 
     @Test
@@ -121,14 +121,14 @@ class WebhookAcceptanceTests extends PaymentFixture {
         assertThat(statusOf(booking)).isEqualTo("EXPIRED");
         assertThat(paymentStatusOf(booking)).isEqualTo("REFUNDED");
         assertThat(counts()).isEmpty();
-        verify(paymentGateway, times(1)).refund(paymentId(booking), "pi_" + session);
+        verify(paymentGateway, times(1)).refund("pi_" + session);
     }
 
     @Test
     void acceptsEventEvenWhenTheRefundFails() throws Exception {
         Long booking = awaitingPayment(asha, 1, 1);
         deliver("checkout.session.expired", sessionOf(booking), "unpaid");
-        doThrow(new PaymentGatewayException("down", null)).when(paymentGateway).refund(any(), any());
+        doThrow(new PaymentGatewayException("down", null)).when(paymentGateway).refund(any());
 
         deliver("checkout.session.completed", sessionOf(booking), "paid").andExpect(status().isNoContent());
 
@@ -140,7 +140,7 @@ class WebhookAcceptanceTests extends PaymentFixture {
         Long booking = awaitingPayment(asha, 1, 1);
         jdbc.update("update payments set provider_order_id = null, checkout_url = null");
 
-        deliver(event("checkout.session.completed", "cs_lost", paymentId(booking).toString(), "paid"))
+        deliver(event("checkout.session.completed", "cs_lost", reference(booking), "paid"))
                 .andExpect(status().isNoContent());
 
         assertThat(statusOf(booking)).isEqualTo("CONFIRMED");
@@ -148,13 +148,24 @@ class WebhookAcceptanceTests extends PaymentFixture {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"999999", "not-a-number", "99999999999999999999"})
+    @ValueSource(strings = {"999999", "not-a-reference", "5d0f3a52-4f0b-4a55-9d0e-1c1f0b1f2a3b"})
     void ignoresSessionsOfOtherSystems(String reference) throws Exception {
         Long booking = awaitingPayment(asha, 1, 1);
 
         deliver(event("checkout.session.completed", "cs_foreign", reference, "paid")).andExpect(status().isNoContent());
 
         assertThat(statusOf(booking)).isEqualTo("PAYMENTS_PENDING");
+    }
+
+    @Test
+    void doesNotTakePaymentOfAnotherDatabaseWithTheSameNumber() throws Exception {
+        Long booking = awaitingPayment(asha, 1, 1);
+
+        deliver(event("checkout.session.completed", "cs_foreign", paymentId(booking).toString(), "paid"))
+                .andExpect(status().isNoContent());
+
+        assertThat(statusOf(booking)).isEqualTo("PAYMENTS_PENDING");
+        assertThat(sessionOf(booking)).isNotEqualTo("cs_foreign");
     }
 
     @Test
@@ -199,6 +210,10 @@ class WebhookAcceptanceTests extends PaymentFixture {
         deliver("checkout.session.completed", sessionOf(booking), "paid").andExpect(status().isNoContent());
 
         assertThat(statusOf(booking)).isEqualTo("CONFIRMED");
+    }
+
+    private String reference(Long bookingId) {
+        return jdbc.queryForObject("select reference::text from payments where booking_id = ?", String.class, bookingId);
     }
 
     private Long paymentId(Long bookingId) {

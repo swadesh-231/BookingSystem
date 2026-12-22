@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
@@ -18,6 +19,9 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     @Query("select p.id from Payment p where p.provider = :provider and p.providerOrderId = :sessionId")
     Optional<Long> findIdBySession(PaymentProvider provider, String sessionId);
+
+    @Query("select p.id from Payment p where p.reference = :reference")
+    Optional<Long> findIdByReference(UUID reference);
 
     @Query("select p.id from Payment p where p.status = :status order by p.id")
     List<Long> findIdsByStatus(PaymentStatus status);

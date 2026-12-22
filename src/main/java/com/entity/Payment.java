@@ -9,6 +9,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -26,6 +27,10 @@ public class Payment {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "booking_id", nullable = false)
     private Booking booking;
+
+    @Builder.Default
+    @Column(nullable = false, unique = true, updatable = false)
+    private UUID reference = UUID.randomUUID();
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

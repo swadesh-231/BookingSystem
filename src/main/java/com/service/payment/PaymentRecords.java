@@ -165,8 +165,8 @@ public class PaymentRecords {
         Booking booking = payment.getBooking();
         String description = "%s to %s, %d rooms".formatted(
                 booking.getCheckInDate(), booking.getCheckOutDate(), booking.getRoomsCount());
-        CheckoutRequest request = new CheckoutRequest(payment.getId(), booking.getId(), payment.getAmount(),
-                payment.getCurrency(), description, booking.getUser().getEmail(), booking.getExpiresAt());
+        CheckoutRequest request = new CheckoutRequest(payment.getId(), payment.getReference(), booking.getId(),
+                payment.getAmount(), payment.getCurrency(), description, booking.getUser().getEmail(), booking.getExpiresAt());
         CheckoutSession session = payment.getProviderOrderId() == null
                 ? null : new CheckoutSession(payment.getProviderOrderId(), payment.getCheckoutUrl());
         return new PendingPayment(request, Optional.ofNullable(session));

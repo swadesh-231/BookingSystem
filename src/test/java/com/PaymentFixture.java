@@ -31,7 +31,7 @@ public abstract class PaymentFixture extends BookingFixture {
         doAnswer(call -> {
             expectNoTransaction();
             return null;
-        }).when(paymentGateway).refund(any(), any());
+        }).when(paymentGateway).refund(any());
     }
 
     protected ResultActions pay(Long userId, Long bookingId) throws Exception {
