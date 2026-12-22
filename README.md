@@ -1,10 +1,10 @@
 # BookingSystem
 
-A hotel booking backend built with Spring Boot. The data model and database schema are in place; sign-up, login and token refresh work; the other endpoints are being added feature by feature. See [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) for the specification and [docs/PROGRESS.md](docs/PROGRESS.md) for status.
+A hotel booking backend built with Spring Boot. Hotel managers publish hotels, rooms and daily inventory with demand-based prices. Guests search, reserve, pay through Stripe Checkout and can cancel for a full refund. See [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) for the specification and [docs/PROGRESS.md](docs/PROGRESS.md) for status.
 
 ## Stack
 
-Java 21, Spring Boot 4.2.1, Spring MVC, Spring Data JPA, Spring Security with OAuth2 client, PostgreSQL, Flyway, Stripe, Gradle.
+Java 21, Spring Boot 4.2.1, Spring MVC, Spring Data JPA, Spring Security with OAuth2 client, PostgreSQL, Flyway, MapStruct, Stripe, springdoc, Gradle.
 
 ## Requirements
 
@@ -23,7 +23,7 @@ Set these as environment variables, or put them in a `.env` file in the project 
 | `JWT_REFRESH_SECRET` | Secret for refresh tokens, at least 32 bytes and different from the access secret |
 | `JWT_ACCESS_TOKEN_EXP_MS` | Access token lifetime in milliseconds |
 | `JWT_REFRESH_TOKEN_EXP_MS` | Refresh token lifetime in milliseconds |
-| `STRIPE_SECRET_KEY` | Stripe API key |
+| `STRIPE_SECRET_KEY` | Stripe API key. Use a restricted key that can write Checkout Sessions and Refunds |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
 | `FRONTEND_URL` | Optional; defaults to `http://localhost:3000` |
 | `REFRESH_COOKIE_SECURE` | Optional; defaults to `true`. Set to `false` if a client won't send secure cookies over local HTTP |
@@ -40,4 +40,11 @@ Flyway creates and updates the schema at startup. It refuses a database that alr
 ./gradlew test
 ```
 
-The app is served under `/api/v1`.
+The app is served under `/api/v1`, with the Swagger UI at `/api/v1/swagger-ui.html`.
+
+Payments are confirmed only by Stripe's webhook. Point a Stripe webhook endpoint at `/api/v1/webhook/payment` for these events:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `checkout.session.async_payment_failed`
+- `checkout.session.expired`
