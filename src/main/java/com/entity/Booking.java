@@ -72,4 +72,11 @@ public class Booking {
 
     @Column(unique = true, length = 255)
     private String paymentSessionId;
+
+    @Column(nullable = false)
+    private Instant expiresAt;
+
+    public boolean isHoldOver(Instant now) {
+        return !now.isBefore(expiresAt);
+    }
 }

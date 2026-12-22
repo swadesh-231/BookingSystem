@@ -18,6 +18,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.sql.Timestamp;
 import java.time.LocalDate;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
@@ -83,9 +84,10 @@ public abstract class AcceptanceTest {
                                  LocalDate checkIn, LocalDate checkOut, int roomsCount) {
         return jdbc.queryForObject("""
                 insert into bookings (hotel_id, room_id, user_id, rooms_count, check_in_date, check_out_date,
-                                      booking_status, amount, created_at, updated_at)
-                select hotel_id, id, ?, ?, ?, ?, ?, 1000, now(), now() from rooms where id = ? returning id""",
-                Long.class, userId, roomsCount, checkIn, checkOut, status.name(), roomId);
+                                      booking_status, amount, expires_at, created_at, updated_at)
+                select hotel_id, id, ?, ?, ?, ?, ?, 1000, ?, now(), now() from rooms where id = ? returning id""",
+                Long.class, userId, roomsCount, checkIn, checkOut, status.name(),
+                Timestamp.from(clock.instant().plusSeconds(600)), roomId);
     }
 
     protected ResultActions callAs(Long userId, HttpMethod method, String path) throws Exception {

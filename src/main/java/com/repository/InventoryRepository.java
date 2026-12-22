@@ -2,7 +2,9 @@ package com.repository;
 
 import com.entity.Inventory;
 import com.repository.projection.AveragePrice;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -23,6 +25,18 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
             having count(*) = :nights""")
     List<AveragePrice> findPricesOfAvailableRooms(Long hotelId, LocalDate checkIn, LocalDate checkOut, long nights,
                                                   int roomsCount);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select i from Inventory i
+            where i.room.id = :roomId and i.date >= :checkIn and i.date < :checkOut order by i.date""")
+    List<Inventory> findAndLockNights(Long roomId, LocalDate checkIn, LocalDate checkOut);
+
+    @Modifying
+    @Query("""
+            update Inventory i set i.reservedCount = i.reservedCount + :roomsCount, i.updatedAt = instant
+            where i.room.id = :roomId and i.date >= :checkIn and i.date < :checkOut""")
+    void reserve(Long roomId, LocalDate checkIn, LocalDate checkOut, int roomsCount);
 
     @Query("select i from Inventory i join fetch i.room where i.hotel.id = :hotelId and i.date >= :from order by i.room.id, i.date")
     List<Inventory> findWithRoomsByHotel(Long hotelId, LocalDate from);
