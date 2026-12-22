@@ -47,6 +47,18 @@
     {
       "key": "otherHotelId",
       "value": ""
+    },
+    {
+      "key": "checkIn",
+      "value": ""
+    },
+    {
+      "key": "checkOut",
+      "value": ""
+    },
+    {
+      "key": "closedDate",
+      "value": ""
     }
   ],
   "item": [
@@ -1535,6 +1547,286 @@
                 "exec": [
                   "pm.test('status is 404', () => pm.response.to.have.status(404));",
                   "pm.test('error is NOT_FOUND', () => pm.expect(pm.response.json().error.status).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Inventory and activation",
+      "item": [
+        {
+          "name": "Activate hotel",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/hotels/{{hotelId}}/activate"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Activate hotel again",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/hotels/{{hotelId}}/activate"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List inventory",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/inventory/rooms/{{roomId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('covers one year', () => pm.expect(pm.response.json().data.length).to.be.within(366, 367));",
+                  "pm.test('starts empty', () => pm.expect(pm.response.json().data[0].bookedCount).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Raise surge factor",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/inventory/rooms/{{roomId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startDate\": \"{{checkIn}}\", \"endDate\": \"{{checkIn}}\", \"surgeFactor\": 1.5}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('checkIn', new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set('checkOut', new Date(Date.now() + 32 * 86400000).toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set('closedDate', new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close one date",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/inventory/rooms/{{roomId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startDate\": \"{{closedDate}}\", \"endDate\": \"{{closedDate}}\", \"closed\": true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check inventory changes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/inventory/rooms/{{roomId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const row = date => pm.response.json().data.find(i => i.date === pm.collectionVariables.get(date));",
+                  "pm.test('surge factor is stored', () => pm.expect(row('checkIn').surgeFactor).to.eql(1.5));",
+                  "pm.test('date is closed', () => pm.expect(row('closedDate').closed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update inventory without a change",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/inventory/rooms/{{roomId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startDate\": \"{{checkIn}}\", \"endDate\": \"{{checkIn}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is BAD_REQUEST', () => pm.expect(pm.response.json().error.status).to.eql('BAD_REQUEST'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update inventory in the past",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/inventory/rooms/{{roomId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startDate\": \"2020-01-01\", \"endDate\": \"2020-01-02\", \"closed\": true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is BAD_REQUEST', () => pm.expect(pm.response.json().error.status).to.eql('BAD_REQUEST'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close another manager's room",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/inventory/rooms/{{roomId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"startDate\": \"{{checkIn}}\", \"endDate\": \"{{checkIn}}\", \"closed\": true}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('error is FORBIDDEN', () => pm.expect(pm.response.json().error.status).to.eql('FORBIDDEN'));"
                 ]
               }
             }

@@ -15,5 +15,7 @@ public interface HotelService {
 
     HotelResponse updateHotel(Long userId, Long hotelId, HotelRequest request);
 
+    void activateHotel(Long userId, Long hotelId);
+
     void deleteHotel(Long userId, Long hotelId);
 }

@@ -2,6 +2,10 @@ spring:
   datasource:
     url: jdbc:postgresql://replaced-by-testcontainers/none
 
+app:
+  scheduling:
+    enabled: false
+
 security:
   jwt:
     access-secret: test-access-secret-that-is-at-least-32-bytes

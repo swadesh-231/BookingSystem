@@ -14,6 +14,9 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
 
     Optional<Room> findByIdAndHotelId(Long roomId, Long hotelId);
 
+    @Query("select r.hotel.id from Room r where r.id = :roomId")
+    Optional<Long> findHotelId(Long roomId);
+
     @Modifying
     @Query("delete from Room r where r.hotel.id = :hotelId")
     void deleteByHotel(Long hotelId);

@@ -27,6 +27,7 @@ public class HotelServiceImpl implements HotelService {
     private final HotelMinPriceRepository minPriceRepository;
     private final UserRepository userRepository;
     private final HotelOwnership hotelOwnership;
+    private final InventoryHorizon inventoryHorizon;
     private final HotelMapper hotelMapper;
 
     @Override
@@ -58,6 +59,16 @@ public class HotelServiceImpl implements HotelService {
             inventoryRepository.updateCity(hotelId, request.city());
         }
         return hotelMapper.toResponse(hotel);
+    }
+
+    @Override
+    @Transactional
+    public void activateHotel(Long userId, Long hotelId) {
+        Hotel hotel = hotelOwnership.findAndLock(userId, hotelId);
+        if (!hotel.getActive()) {
+            hotel.setActive(true);
+            inventoryHorizon.extend(hotelId);
+        }
     }
 
     @Override

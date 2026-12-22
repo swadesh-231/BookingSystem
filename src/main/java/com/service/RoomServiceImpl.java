@@ -14,6 +14,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -23,13 +25,17 @@ public class RoomServiceImpl implements RoomService {
     private final RoomRepository roomRepository;
     private final InventoryRepository inventoryRepository;
     private final HotelOwnership hotelOwnership;
+    private final InventoryHorizon inventoryHorizon;
     private final RoomMapper roomMapper;
+    private final Clock clock;
 
     @Override
     @Transactional
     public RoomResponse createRoom(Long userId, Long hotelId, RoomRequest request) {
         Hotel hotel = hotelOwnership.findAndLock(userId, hotelId);
-        return roomMapper.toResponse(roomRepository.save(roomMapper.toEntity(request, hotel)));
+        Room room = roomRepository.save(roomMapper.toEntity(request, hotel));
+        inventoryHorizon.extend(hotelId);
+        return roomMapper.toResponse(room);
     }
 
     @Override
@@ -52,6 +58,7 @@ public class RoomServiceImpl implements RoomService {
         hotelOwnership.findAndLock(userId, hotelId);
         Room room = findRoom(hotelId, roomId);
         roomMapper.update(request, room);
+        applyTotalCount(room);
         return roomMapper.toResponse(room);
     }
 
@@ -65,6 +72,14 @@ public class RoomServiceImpl implements RoomService {
             roomRepository.deleteRoom(roomId);
         } catch (DataIntegrityViolationException exception) {
             throw new ConflictException("Room has bookings");
+        }
+    }
+
+    private void applyTotalCount(Room room) {
+        try {
+            inventoryRepository.updateTotalCount(room.getId(), LocalDate.now(clock), room.getTotalCount());
+        } catch (DataIntegrityViolationException exception) {
+            throw new ConflictException("More rooms are already booked");
         }
     }
 
