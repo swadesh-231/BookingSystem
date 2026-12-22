@@ -2958,6 +2958,279 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Manager reports",
+      "item": [
+        {
+          "name": "Reserve for the report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings/init",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"hotelId\": {{hotelId}}, \"roomId\": {{roomId}}, \"checkInDate\": \"{{checkIn}}\", \"checkOutDate\": \"{{checkOut}}\", \"roomsCount\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('bookingId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add traveller",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/guests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Ravi\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('guestId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add guests for the report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/addGuests",
+            "body": {
+              "mode": "raw",
+              "raw": "[{{guestId}}]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay for the report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}/payments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('sessionId', pm.response.json().data.sessionUrl.match(/cs_[A-Za-z0-9_]+/)[0]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment event for the report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Stripe-Signature",
+                "value": "{{eventSignature}}"
+              }
+            ],
+            "url": "{{baseUrl}}/webhook/payment",
+            "body": {
+              "mode": "raw",
+              "raw": "{{eventBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('eventType', 'checkout.session.completed');",
+                  "const time = Math.floor(Date.now() / 1000);",
+                  "const body = JSON.stringify({id: 'evt_' + time, object: 'event', type: pm.variables.get('eventType'), data: {object: {id: pm.collectionVariables.get('sessionId'), object: 'checkout.session', payment_status: 'paid', payment_intent: 'pi_' + pm.collectionVariables.get('sessionId')}}});",
+                  "pm.variables.set('eventBody', body);",
+                  "pm.variables.set('eventSignature', `t=${time},v1=${CryptoJS.HmacSHA256(time + '.' + body, pm.collectionVariables.get('webhookSecret'))}`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List bookings of the hotel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/hotels/{{hotelId}}/bookings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('shows both bookings', () => pm.expect(pm.response.json().data.map(b => b.bookingStatus)).to.eql(['CONFIRMED', 'CANCELLED']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report of the last month",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/hotels/{{hotelId}}/reports"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('counts the confirmed booking', () => pm.expect(pm.response.json().data).to.eql({bookingCount: 1, totalRevenue: 2500, avgRevenue: 2500}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report with reversed dates",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/hotels/{{hotelId}}/reports?startDate=2026-02-01&endDate=2026-01-01"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error is BAD_REQUEST', () => pm.expect(pm.response.json().error.status).to.eql('BAD_REQUEST'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report of another manager's hotel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/hotels/{{hotelId}}/reports"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 403', () => pm.response.to.have.status(403));",
+                  "pm.test('error is FORBIDDEN', () => pm.expect(pm.response.json().error.status).to.eql('FORBIDDEN'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

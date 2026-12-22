@@ -1,9 +1,13 @@
 package com.controller;
 
+import com.dto.booking.BookingResponse;
+import com.dto.hotel.HotelReportRequest;
+import com.dto.hotel.HotelReportResponse;
 import com.dto.hotel.HotelRequest;
 import com.dto.hotel.HotelResponse;
 import com.security.AuthenticatedUser;
 import com.service.HotelService;
+import com.service.ReportService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -27,6 +31,7 @@ import java.util.List;
 public class HotelAdminController {
 
     private final HotelService hotelService;
+    private final ReportService reportService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -55,6 +60,18 @@ public class HotelAdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void activateHotel(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId) {
         hotelService.activateHotel(user.id(), hotelId);
+    }
+
+    @GetMapping("/{hotelId}/bookings")
+    public List<BookingResponse> getBookings(@AuthenticationPrincipal AuthenticatedUser user,
+                                             @PathVariable Long hotelId) {
+        return reportService.getBookings(user.id(), hotelId);
+    }
+
+    @GetMapping("/{hotelId}/reports")
+    public HotelReportResponse getReport(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long hotelId,
+                                         @Valid HotelReportRequest request) {
+        return reportService.getReport(user.id(), hotelId, request);
     }
 
     @DeleteMapping("/{hotelId}")
