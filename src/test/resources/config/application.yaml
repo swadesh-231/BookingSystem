@@ -14,7 +14,3 @@ security:
       key: sk_test_dummy
     webhook:
       secret: whsec_dummy
-
-stripe:
-  secret:
-    key: ${security.stripe.secret.key}
