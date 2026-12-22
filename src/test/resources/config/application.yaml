@@ -1,0 +1,20 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://replaced-by-testcontainers/none
+
+security:
+  jwt:
+    access-secret: test-access-secret-that-is-at-least-32-bytes
+    refresh-secret: test-refresh-secret-that-is-at-least-32-bytes
+    access-token-expiration-ms: 600000
+    refresh-token-expiration-ms: 3600000
+
+  stripe:
+    secret:
+      key: sk_test_dummy
+    webhook:
+      secret: whsec_dummy
+
+stripe:
+  secret:
+    key: ${security.stripe.secret.key}
