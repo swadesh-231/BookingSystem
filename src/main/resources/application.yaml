@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: BookingSystem
+
+  datasource:
+    url: ${DB_URL}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+
+security:
+  jwt:
+    access-secret: ${JWT_ACCESS_SECRET}
+    refresh-secret: ${JWT_REFRESH_SECRET}
+    access-token-expiration-ms: ${JWT_ACCESS_TOKEN_EXP_MS}
+    refresh-token-expiration-ms: ${JWT_REFRESH_TOKEN_EXP_MS}
+
+server:
+  servlet:
+    context-path: /api/v1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+  info:
+    env:
+      enabled: true
