@@ -1,6 +1,6 @@
 # BookingSystem
 
-A hotel booking backend built with Spring Boot. The data model and database schema are in place; there are no endpoints yet. See [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) for the specification and [docs/PROGRESS.md](docs/PROGRESS.md) for status.
+A hotel booking backend built with Spring Boot. The data model and database schema are in place; sign-up, login and token refresh work; the other endpoints are being added feature by feature. See [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) for the specification and [docs/PROGRESS.md](docs/PROGRESS.md) for status.
 
 ## Stack
 
@@ -19,13 +19,14 @@ Set these as environment variables, or put them in a `.env` file in the project 
 | Variable | Purpose |
 | --- | --- |
 | `DB_URL` | JDBC URL of the PostgreSQL database |
-| `JWT_ACCESS_SECRET` | Secret for access tokens |
-| `JWT_REFRESH_SECRET` | Secret for refresh tokens |
+| `JWT_ACCESS_SECRET` | Secret for access tokens, at least 32 bytes |
+| `JWT_REFRESH_SECRET` | Secret for refresh tokens, at least 32 bytes and different from the access secret |
 | `JWT_ACCESS_TOKEN_EXP_MS` | Access token lifetime in milliseconds |
 | `JWT_REFRESH_TOKEN_EXP_MS` | Refresh token lifetime in milliseconds |
 | `STRIPE_SECRET_KEY` | Stripe API key |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
 | `FRONTEND_URL` | Optional; defaults to `http://localhost:3000` |
+| `REFRESH_COOKIE_SECURE` | Optional; defaults to `true`. Set to `false` if a client won't send secure cookies over local HTTP |
 
 The tests use dummy values and their own database, so they need none of these and never read `.env`.
 

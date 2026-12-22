@@ -25,6 +25,7 @@ security:
 app:
   time-zone: Asia/Kolkata
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
+  refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:true}
   payment:
     currency: inr
 

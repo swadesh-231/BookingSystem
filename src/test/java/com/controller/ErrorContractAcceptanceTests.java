@@ -21,7 +21,7 @@ class ErrorContractAcceptanceTests extends AcceptanceTest {
     @Test
     @WithMockUser
     void returnsEnvelopeForUnknownPath() throws Exception {
-        mockMvc.perform(get("/no-such-path"))
+        mockMvc.perform(get("/users/no-such-path"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.status").value("NOT_FOUND"));
     }

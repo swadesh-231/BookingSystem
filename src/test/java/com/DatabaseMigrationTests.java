@@ -1,7 +1,6 @@
 package com;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -31,8 +30,8 @@ class DatabaseMigrationTests {
 
     private ConfigurableApplicationContext startApplication() {
         return new SpringApplicationBuilder(BookingSystemApplication.class)
-                .web(WebApplicationType.NONE)
-                .run("--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
+                .run("--server.port=0",
+                        "--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
                         "--spring.datasource.username=" + POSTGRES.getUsername(),
                         "--spring.datasource.password=" + POSTGRES.getPassword());
     }
