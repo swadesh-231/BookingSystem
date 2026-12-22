@@ -25,6 +25,10 @@ public class StayUnits {
         change(booking, -booking.getRoomsCount(), 0);
     }
 
+    public void releaseBooked(Booking booking) {
+        change(booking, 0, -booking.getRoomsCount());
+    }
+
     private void change(Booking booking, int reservedChange, int bookedChange) {
         int changedNights = inventoryRepository.changeCounts(booking.getRoom().getId(),
                 booking.getCheckInDate(), booking.getCheckOutDate(), reservedChange, bookedChange);

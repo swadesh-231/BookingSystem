@@ -9,6 +9,4 @@ public interface PaymentService {
     void handleWebhook(String payload, String signature);
 
     void expirePayment(Long bookingId);
-
-    void refund(Long paymentId);
 }

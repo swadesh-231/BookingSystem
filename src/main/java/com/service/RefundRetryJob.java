@@ -14,11 +14,11 @@ import java.util.concurrent.TimeUnit;
 public class RefundRetryJob {
 
     private final PaymentRepository paymentRepository;
-    private final PaymentService paymentService;
+    private final Refunds refunds;
 
     @Scheduled(fixedDelay = 5, timeUnit = TimeUnit.MINUTES)
     public void retryRefunds() {
         IndependentSteps.run("refund payment",
-                paymentRepository.findIdsByStatus(PaymentStatus.REFUND_PENDING), paymentService::refund);
+                paymentRepository.findIdsByStatus(PaymentStatus.REFUND_PENDING), refunds::refund);
     }
 }

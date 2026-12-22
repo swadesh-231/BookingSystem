@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Optional;
 
 @Component
@@ -100,6 +101,22 @@ public class PaymentRecords {
         payment.setProviderOrderId(sessionId);
         payment.setProviderPaymentId(providerPaymentId);
         return payment.getStatus();
+    }
+
+    public Long cancelBooking(Long userId, Long bookingId) {
+        Booking booking = bookingOwnership.findAndLock(userId, bookingId);
+        if (booking.getBookingStatus() != BookingStatus.CONFIRMED) {
+            throw new ConflictException("Only confirmed bookings can be cancelled");
+        }
+        if (!LocalDate.now(clock).isBefore(booking.getCheckInDate())) {
+            throw new ConflictException("Bookings can only be cancelled before the check-in date");
+        }
+        Payment payment = paymentRepository
+                .findFirstByBookingIdAndStatusOrderByIdDesc(bookingId, PaymentStatus.CONFIRMED).orElseThrow();
+        payment.setStatus(PaymentStatus.REFUND_PENDING);
+        booking.setBookingStatus(BookingStatus.CANCELLED);
+        stayUnits.releaseBooked(booking);
+        return payment.getId();
     }
 
     @Transactional(readOnly = true)

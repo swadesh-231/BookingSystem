@@ -3,7 +3,6 @@ package com.service;
 import com.dto.payment.PaymentInitResponse;
 import com.entity.enums.PaymentProvider;
 import com.entity.enums.PaymentStatus;
-import com.exception.PaymentGatewayException;
 import com.exception.PaymentRefusedException;
 import com.repository.PaymentRepository;
 import com.service.payment.CheckoutEvent;
@@ -26,6 +25,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRecords paymentRecords;
     private final PaymentRepository paymentRepository;
     private final PaymentGateway paymentGateway;
+    private final Refunds refunds;
     private final StripeWebhookReader webhookReader;
 
     @Override
@@ -53,14 +53,6 @@ public class PaymentServiceImpl implements PaymentService {
                 .ifPresent(pending -> paymentRecords.release(pending.request().paymentId()));
     }
 
-    @Override
-    public void refund(Long paymentId) {
-        paymentRecords.findPaymentToRefund(paymentId).ifPresent(providerPaymentId -> {
-            paymentGateway.refund(paymentId, providerPaymentId);
-            paymentRecords.markRefunded(paymentId);
-        });
-    }
-
     private CheckoutSession openSession(PendingPayment pending) {
         return pending.session().orElseGet(() -> {
             CheckoutSession session = paymentGateway.createSession(pending.request());
@@ -84,15 +76,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
         PaymentStatus status = paymentRecords.confirm(paymentId, event.sessionId(), event.providerPaymentId());
         if (status == PaymentStatus.REFUND_PENDING) {
-            refundOrLeaveToJob(paymentId);
-        }
-    }
-
-    private void refundOrLeaveToJob(Long paymentId) {
-        try {
-            refund(paymentId);
-        } catch (PaymentGatewayException exception) {
-            log.warn("Refund of payment {} will be retried", paymentId, exception);
+            refunds.refundOrLeaveToJob(paymentId);
         }
     }
 
