@@ -7,6 +7,8 @@ import com.dto.user.UserResponse;
 import com.security.dto.AuthTokens;
 import com.security.jwt.JwtProperties;
 import com.security.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -18,7 +20,6 @@ import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Duration;
@@ -44,12 +45,14 @@ public class AuthController {
     }
 
     @PostMapping("/signup")
-    @ResponseStatus(HttpStatus.CREATED)
-    public UserResponse signUp(@Valid @RequestBody SignUpRequest request) {
-        return authService.signUp(request);
+    @Operation(summary = "Create a new account", tags = "Auth")
+    @ApiResponse(responseCode = "201", useReturnTypeSchema = true)
+    public ResponseEntity<UserResponse> signUp(@Valid @RequestBody SignUpRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.signUp(request));
     }
 
     @PostMapping("/login")
+    @Operation(summary = "Log in", tags = "Auth")
     public ResponseEntity<LoginResponse> logIn(@Valid @RequestBody LoginRequest request) {
         AuthTokens tokens = authService.logIn(request);
         return ResponseEntity.ok()
@@ -58,11 +61,13 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public LoginResponse refresh(@CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
+    @Operation(summary = "Get a new access token with the refresh cookie", tags = "Auth")
+    public ResponseEntity<LoginResponse> refresh(
+            @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
         if (refreshToken == null) {
             throw new BadCredentialsException("Refresh token is missing");
         }
-        return new LoginResponse(authService.refreshAccessToken(refreshToken));
+        return ResponseEntity.ok(new LoginResponse(authService.refreshAccessToken(refreshToken)));
     }
 
     private ResponseCookie refreshCookie(String refreshToken) {

@@ -4,9 +4,12 @@ import com.dto.guest.GuestRequest;
 import com.dto.guest.GuestResponse;
 import com.security.user.CurrentUser;
 import com.service.GuestService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,7 +17,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -28,25 +30,31 @@ public class GuestController {
     private final CurrentUser currentUser;
 
     @GetMapping
-    public List<GuestResponse> getGuests() {
-        return guestService.getGuests(currentUser.id());
+    @Operation(summary = "Get all my guests", tags = "Booking Guests")
+    public ResponseEntity<List<GuestResponse>> getGuests() {
+        return ResponseEntity.ok(guestService.getGuests(currentUser.id()));
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public GuestResponse addGuest(@Valid @RequestBody GuestRequest request) {
-        return guestService.addGuest(currentUser.id(), request);
+    @Operation(summary = "Add a guest to my list", tags = "Booking Guests")
+    @ApiResponse(responseCode = "201", useReturnTypeSchema = true)
+    public ResponseEntity<GuestResponse> addGuest(@Valid @RequestBody GuestRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(guestService.addGuest(currentUser.id(), request));
     }
 
     @PutMapping("/{guestId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updateGuest(@PathVariable Long guestId, @Valid @RequestBody GuestRequest request) {
+    @Operation(summary = "Update a guest", tags = "Booking Guests")
+    @ApiResponse(responseCode = "204")
+    public ResponseEntity<Void> updateGuest(@PathVariable Long guestId, @Valid @RequestBody GuestRequest request) {
         guestService.updateGuest(currentUser.id(), guestId, request);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{guestId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteGuest(@PathVariable Long guestId) {
+    @Operation(summary = "Remove a guest", tags = "Booking Guests")
+    @ApiResponse(responseCode = "204")
+    public ResponseEntity<Void> deleteGuest(@PathVariable Long guestId) {
         guestService.deleteGuest(currentUser.id(), guestId);
+        return ResponseEntity.noContent().build();
     }
 }

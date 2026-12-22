@@ -6,15 +6,16 @@ import com.dto.user.UserResponse;
 import com.security.user.CurrentUser;
 import com.service.BookingService;
 import com.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -29,24 +30,30 @@ public class UserController {
     private final CurrentUser currentUser;
 
     @GetMapping("/profile")
-    public UserResponse getProfile() {
-        return userService.getProfile(currentUser.id());
+    @Operation(summary = "Get my profile", tags = "Profile")
+    public ResponseEntity<UserResponse> getProfile() {
+        return ResponseEntity.ok(userService.getProfile(currentUser.id()));
     }
 
     @PatchMapping("/profile")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updateProfile(@Valid @RequestBody ProfileUpdateRequest request) {
+    @Operation(summary = "Update my profile", tags = "Profile")
+    @ApiResponse(responseCode = "204")
+    public ResponseEntity<Void> updateProfile(@Valid @RequestBody ProfileUpdateRequest request) {
         userService.updateProfile(currentUser.id(), request);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/myBookings")
-    public List<BookingResponse> getBookings() {
-        return bookingService.getBookings(currentUser.id());
+    @Operation(summary = "Get all my bookings", tags = "Profile")
+    public ResponseEntity<List<BookingResponse>> getBookings() {
+        return ResponseEntity.ok(bookingService.getBookings(currentUser.id()));
     }
 
     @PostMapping("/hotel-manager")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void becomeHotelManager() {
+    @Operation(summary = "Become a hotel manager", tags = "Profile")
+    @ApiResponse(responseCode = "204")
+    public ResponseEntity<Void> becomeHotelManager() {
         userService.becomeHotelManager(currentUser.id());
+        return ResponseEntity.noContent().build();
     }
 }

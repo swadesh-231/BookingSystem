@@ -27,7 +27,8 @@ Controllers call services, services call repositories. Entities never leave the 
 ## API
 
 - Paths have no `/api/v1`; the context path adds it.
-- Return records. `GlobalResponseHandler` adds the envelope `{timeStamp, data, error}`; never build it in a controller.
+- Every endpoint returns `ResponseEntity<XxxResponse>`, or `ResponseEntity<Void>` without a body, and has `@Operation(summary, tags)`. Add `@ApiResponse` for 201 and 204, because springdoc cannot see them in the `ResponseEntity`.
+- `GlobalResponseHandler` adds the envelope `{timeStamp, data, error}`; never build it in a controller.
 - 200 with data, 201 created, 204 without a body.
 - 400 invalid input, 401 not signed in, 403 wrong role or someone else's data, 404 missing, 409 wrong state or conflict, 502 Stripe failed.
 - Throw `ResourceNotFoundException`, `ConflictException` or `AccessDeniedException`. `GlobalExceptionHandler` does the rest. Never send SQL, class names or provider messages to the client.

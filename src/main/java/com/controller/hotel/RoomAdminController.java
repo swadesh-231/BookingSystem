@@ -4,9 +4,12 @@ import com.dto.room.RoomRequest;
 import com.dto.room.RoomResponse;
 import com.security.user.CurrentUser;
 import com.service.RoomService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,7 +17,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -28,30 +30,37 @@ public class RoomAdminController {
     private final CurrentUser currentUser;
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public RoomResponse createRoom(@PathVariable Long hotelId, @Valid @RequestBody RoomRequest request) {
-        return roomService.createRoom(currentUser.id(), hotelId, request);
+    @Operation(summary = "Create a new room in a hotel", tags = "Admin Inventory")
+    @ApiResponse(responseCode = "201", useReturnTypeSchema = true)
+    public ResponseEntity<RoomResponse> createRoom(@PathVariable Long hotelId,
+                                                   @Valid @RequestBody RoomRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(roomService.createRoom(currentUser.id(), hotelId, request));
     }
 
     @GetMapping
-    public List<RoomResponse> getRooms(@PathVariable Long hotelId) {
-        return roomService.getRooms(currentUser.id(), hotelId);
+    @Operation(summary = "Get all rooms of a hotel", tags = "Admin Inventory")
+    public ResponseEntity<List<RoomResponse>> getRooms(@PathVariable Long hotelId) {
+        return ResponseEntity.ok(roomService.getRooms(currentUser.id(), hotelId));
     }
 
     @GetMapping("/{roomId}")
-    public RoomResponse getRoom(@PathVariable Long hotelId, @PathVariable Long roomId) {
-        return roomService.getRoom(currentUser.id(), hotelId, roomId);
+    @Operation(summary = "Get a room", tags = "Admin Inventory")
+    public ResponseEntity<RoomResponse> getRoom(@PathVariable Long hotelId, @PathVariable Long roomId) {
+        return ResponseEntity.ok(roomService.getRoom(currentUser.id(), hotelId, roomId));
     }
 
     @PutMapping("/{roomId}")
-    public RoomResponse updateRoom(@PathVariable Long hotelId,
-                                   @PathVariable Long roomId, @Valid @RequestBody RoomRequest request) {
-        return roomService.updateRoom(currentUser.id(), hotelId, roomId, request);
+    @Operation(summary = "Update a room", tags = "Admin Inventory")
+    public ResponseEntity<RoomResponse> updateRoom(@PathVariable Long hotelId,
+                                                   @PathVariable Long roomId, @Valid @RequestBody RoomRequest request) {
+        return ResponseEntity.ok(roomService.updateRoom(currentUser.id(), hotelId, roomId, request));
     }
 
     @DeleteMapping("/{roomId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteRoom(@PathVariable Long hotelId, @PathVariable Long roomId) {
+    @Operation(summary = "Delete a room", tags = "Admin Inventory")
+    @ApiResponse(responseCode = "204")
+    public ResponseEntity<Void> deleteRoom(@PathVariable Long hotelId, @PathVariable Long roomId) {
         roomService.deleteRoom(currentUser.id(), hotelId, roomId);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -11,9 +11,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,6 +68,26 @@ class OpenApiConfigTests extends AcceptanceTest {
                 .containsOnlyKeys("status", "message", "subErrors");
         assertThat(document.<Map<String, Object>>read("$.paths['/bookings/{bookingId}/cancel'].post.responses['204']"))
                 .doesNotContainKey("content");
+    }
+
+    @Test
+    void describesPurposeAndRealSuccessCodeOfEveryEndpoint() throws Exception {
+        Map<String, Map<String, Map<String, Object>>> paths = document().read("$.paths");
+        Map<String, List<String>> byCode = new TreeMap<>();
+
+        paths.forEach((path, operations) -> operations.forEach((method, operation) -> {
+            assertThat(operation).as(method + " " + path).containsKeys("summary", "tags");
+            ((Map<?, ?>) operation.get("responses")).keySet().stream()
+                    .filter(code -> !code.equals("default"))
+                    .forEach(code -> byCode.computeIfAbsent(code.toString(), key -> new ArrayList<>())
+                            .add(method + " " + path));
+        }));
+
+        assertThat(byCode).containsOnlyKeys("200", "201", "204");
+        assertThat(byCode.get("200")).hasSize(20);
+        assertThat(byCode.get("201")).containsExactlyInAnyOrder("post /auth/signup", "post /users/guests",
+                "post /admin/hotels", "post /admin/hotels/{hotelId}/rooms");
+        assertThat(byCode.get("204")).hasSize(10);
     }
 
     @Test

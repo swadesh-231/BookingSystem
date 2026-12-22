@@ -8,9 +8,12 @@ import com.dto.hotel.HotelResponse;
 import com.security.user.CurrentUser;
 import com.service.HotelService;
 import com.service.ReportService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -19,7 +22,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -34,45 +36,57 @@ public class HotelAdminController {
     private final CurrentUser currentUser;
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public HotelResponse createHotel(@Valid @RequestBody HotelRequest request) {
-        return hotelService.createHotel(currentUser.id(), request);
+    @Operation(summary = "Create a new hotel", tags = "Admin Hotel")
+    @ApiResponse(responseCode = "201", useReturnTypeSchema = true)
+    public ResponseEntity<HotelResponse> createHotel(@Valid @RequestBody HotelRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(hotelService.createHotel(currentUser.id(), request));
     }
 
     @GetMapping
-    public List<HotelResponse> getHotels() {
-        return hotelService.getHotels(currentUser.id());
+    @Operation(summary = "Get all my hotels", tags = "Admin Hotel")
+    public ResponseEntity<List<HotelResponse>> getHotels() {
+        return ResponseEntity.ok(hotelService.getHotels(currentUser.id()));
     }
 
     @GetMapping("/{hotelId}")
-    public HotelResponse getHotel(@PathVariable Long hotelId) {
-        return hotelService.getHotel(currentUser.id(), hotelId);
+    @Operation(summary = "Get one of my hotels", tags = "Admin Hotel")
+    public ResponseEntity<HotelResponse> getHotel(@PathVariable Long hotelId) {
+        return ResponseEntity.ok(hotelService.getHotel(currentUser.id(), hotelId));
     }
 
     @PutMapping("/{hotelId}")
-    public HotelResponse updateHotel(@PathVariable Long hotelId, @Valid @RequestBody HotelRequest request) {
-        return hotelService.updateHotel(currentUser.id(), hotelId, request);
+    @Operation(summary = "Update a hotel", tags = "Admin Hotel")
+    public ResponseEntity<HotelResponse> updateHotel(@PathVariable Long hotelId,
+                                                     @Valid @RequestBody HotelRequest request) {
+        return ResponseEntity.ok(hotelService.updateHotel(currentUser.id(), hotelId, request));
     }
 
     @PatchMapping("/{hotelId}/activate")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void activateHotel(@PathVariable Long hotelId) {
+    @Operation(summary = "Activate a hotel", tags = "Admin Hotel")
+    @ApiResponse(responseCode = "204")
+    public ResponseEntity<Void> activateHotel(@PathVariable Long hotelId) {
         hotelService.activateHotel(currentUser.id(), hotelId);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{hotelId}/bookings")
-    public List<BookingResponse> getBookings(@PathVariable Long hotelId) {
-        return reportService.getBookings(currentUser.id(), hotelId);
+    @Operation(summary = "Get all bookings of a hotel", tags = "Admin Bookings")
+    public ResponseEntity<List<BookingResponse>> getBookings(@PathVariable Long hotelId) {
+        return ResponseEntity.ok(reportService.getBookings(currentUser.id(), hotelId));
     }
 
     @GetMapping("/{hotelId}/reports")
-    public HotelReportResponse getReport(@PathVariable Long hotelId, @Valid HotelReportRequest request) {
-        return reportService.getReport(currentUser.id(), hotelId, request);
+    @Operation(summary = "Get the revenue report of a hotel", tags = "Admin Bookings")
+    public ResponseEntity<HotelReportResponse> getReport(@PathVariable Long hotelId,
+                                                         @Valid HotelReportRequest request) {
+        return ResponseEntity.ok(reportService.getReport(currentUser.id(), hotelId, request));
     }
 
     @DeleteMapping("/{hotelId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteHotel(@PathVariable Long hotelId) {
+    @Operation(summary = "Delete a hotel", tags = "Admin Hotel")
+    @ApiResponse(responseCode = "204")
+    public ResponseEntity<Void> deleteHotel(@PathVariable Long hotelId) {
         hotelService.deleteHotel(currentUser.id(), hotelId);
+        return ResponseEntity.noContent().build();
     }
 }
