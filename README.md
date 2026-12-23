@@ -26,7 +26,8 @@ Set these as environment variables, or put them in a `.env` file in the project 
 | `STRIPE_SECRET_KEY` | Stripe API key. Use a restricted key that can write Checkout Sessions and Refunds |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
 | `HOTEL_MANAGER_EMAIL`, `HOTEL_MANAGER_PASSWORD` | Optional, but only together. The only way to add a hotel manager. Creates one at startup if the email is not registered yet. The password needs at least 8 characters |
-| `FRONTEND_URL` | Optional; defaults to `http://localhost:3000` |
+| `APP_BASE_URL` | Optional; the public address of this service without `/api/v1`, defaults to `http://localhost:8080`. Stripe sends guests back to it after checkout, so set it wherever the app is deployed |
+| `FRONTEND_URL` | Optional; the only origin allowed by CORS, defaults to `http://localhost:3000` |
 | `REFRESH_COOKIE_SECURE` | Optional; defaults to `true`. Set to `false` if a client won't send secure cookies over local HTTP |
 
 The tests use dummy values and their own database, so they need none of these and never read `.env`.
@@ -42,6 +43,8 @@ Flyway creates and updates the schema at startup. It refuses a database that alr
 ```
 
 The app is served under `/api/v1`, with the Swagger UI at `/api/v1/swagger-ui.html`.
+
+After checkout, Stripe sends the guest to `/api/v1/payments/{reference}/status`, a page served by this app that shows the booking and the state of the payment. It needs no login, because the reference is random and known only to the guest and Stripe.
 
 Payments are confirmed only by Stripe's webhook. Point a Stripe webhook endpoint at `/api/v1/webhook/payment` for these events:
 

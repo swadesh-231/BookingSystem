@@ -33,6 +33,7 @@ app:
     email: ${HOTEL_MANAGER_EMAIL:}
     password: ${HOTEL_MANAGER_PASSWORD:}
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
+  base-url: ${APP_BASE_URL:http://localhost:8080}
   refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:true}
   pricing:
     holidays:

@@ -31,7 +31,7 @@ class StripePaymentGatewayTests {
     void startFakeStripe() throws IOException {
         stripe = new FakeStripe();
         gateway = new StripePaymentGateway(StripeClient.builder().setApiKey("sk_test_dummy").setApiBase(stripe.url())
-                .setMaxNetworkRetries(0).build(), "https://shop.example");
+                .setMaxNetworkRetries(0).build(), "https://api.example/", "/api/v1");
     }
 
     @AfterEach
@@ -54,8 +54,8 @@ class StripePaymentGatewayTests {
                 "client_reference_id=" + REFERENCE,
                 "expires_at=1800000000",
                 "customer_email=asha@example.com",
-                "success_url=https://shop.example/payments/12/status",
-                "cancel_url=https://shop.example/payments/12/status",
+                "success_url=https://api.example/api/v1/payments/" + REFERENCE + "/status",
+                "cancel_url=https://api.example/api/v1/payments/" + REFERENCE + "/status",
                 "line_items[0][quantity]=1",
                 "line_items[0][price_data][currency]=inr",
                 "line_items[0][price_data][unit_amount]=600030",

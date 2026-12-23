@@ -9,6 +9,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.util.ArrayList;
@@ -32,6 +34,7 @@ class OpenApiConfigTests extends AcceptanceTest {
     void describesEveryEndpoint() throws Exception {
         Set<String> implemented = handlerMapping.getHandlerMethods().entrySet().stream()
                 .filter(entry -> entry.getValue().getBeanType().getPackageName().equals("com.controller"))
+                .filter(entry -> AnnotatedElementUtils.hasAnnotation(entry.getValue().getBeanType(), ResponseBody.class))
                 .flatMap(entry -> entry.getKey().getMethodsCondition().getMethods().stream()
                         .map(method -> method.name().toLowerCase() + " " + entry.getKey().getPatternValues().iterator().next()))
                 .collect(Collectors.toSet());

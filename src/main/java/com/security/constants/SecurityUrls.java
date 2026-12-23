@@ -13,6 +13,7 @@ public final class SecurityUrls {
     public static final String SWAGGER_UI = "/swagger-ui/**";
     public static final String SWAGGER_UI_PAGE = "/swagger-ui.html";
     public static final String HOTELS = "/hotels/**";
+    public static final String PAYMENT_PAGE = "/payments/*/status";
     public static final String ADMIN = "/admin/**";
     public static final String USERS = "/users/**";
     public static final String BOOKINGS = "/bookings/**";

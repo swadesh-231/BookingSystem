@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta th:if="${payment.status.name() == 'PENDING'}" http-equiv="refresh" content="5">
+    <title>Payment status</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --page: #f4f5f7;
+            --card: #ffffff;
+            --text: #1c2128;
+            --muted: #5d6673;
+            --line: #e3e6ea;
+            --accent: #2457d6;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #111418;
+                --card: #1b2027;
+                --text: #eceff3;
+                --muted: #9aa4b1;
+                --line: #2c333d;
+                --accent: #5b86ea;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background: var(--page);
+            color: var(--text);
+            font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+
+        main {
+            width: 100%;
+            max-width: 420px;
+            padding: 28px;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 1.35rem;
+        }
+
+        p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        dl {
+            margin: 24px 0 0;
+        }
+
+        dl div {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 10px 0;
+            border-top: 1px solid var(--line);
+        }
+
+        dt {
+            color: var(--muted);
+        }
+
+        dd {
+            margin: 0;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        a {
+            display: block;
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            background: var(--accent);
+            color: #ffffff;
+            text-align: center;
+            text-decoration: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <th:block th:switch="${payment.status.name()}">
+        <th:block th:case="'PENDING'">
+            <th:block th:if="${payment.checkoutUrl != null}">
+                <h1>Waiting for your payment</h1>
+                <p>If you have just paid, this page updates on its own. If you left checkout, you can go back to it.</p>
+            </th:block>
+            <th:block th:unless="${payment.checkoutUrl != null}">
+                <h1>Checkout time is over</h1>
+                <p>If you have already paid, this page updates once the payment is confirmed.</p>
+            </th:block>
+        </th:block>
+        <th:block th:case="'CONFIRMED'">
+            <h1>Booking confirmed</h1>
+            <p>Your payment was received.</p>
+        </th:block>
+        <th:block th:case="'CANCELLED'">
+            <h1>Payment not completed</h1>
+            <p>This checkout has ended. Make a new booking to try again.</p>
+        </th:block>
+        <th:block th:case="'REFUND_PENDING'">
+            <h1>Refund in progress</h1>
+            <p>Your payment is being returned to the way you paid.</p>
+        </th:block>
+        <th:block th:case="'REFUNDED'">
+            <h1>Payment refunded</h1>
+            <p>Your payment has been returned to the way you paid.</p>
+        </th:block>
+    </th:block>
+    <dl>
+        <div>
+            <dt>Hotel</dt>
+            <dd th:text="${payment.hotelName}"></dd>
+        </div>
+        <div>
+            <dt>Check-in</dt>
+            <dd th:text="${payment.checkInDate}"></dd>
+        </div>
+        <div>
+            <dt>Check-out</dt>
+            <dd th:text="${payment.checkOutDate}"></dd>
+        </div>
+        <div>
+            <dt>Rooms</dt>
+            <dd th:text="${payment.roomsCount}"></dd>
+        </div>
+        <div>
+            <dt>Amount</dt>
+            <dd th:text="${#numbers.formatDecimal(payment.amount, 1, 'COMMA', 2, 'POINT') + ' ' + payment.currency}"></dd>
+        </div>
+    </dl>
+    <a th:if="${payment.checkoutUrl != null}" th:href="${payment.checkoutUrl}">Continue to payment</a>
+</main>
+</body>
+</html>

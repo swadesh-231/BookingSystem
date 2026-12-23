@@ -3,6 +3,7 @@ package com.repository;
 import com.entity.Payment;
 import com.entity.enums.PaymentProvider;
 import com.entity.enums.PaymentStatus;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -13,6 +14,9 @@ import java.util.UUID;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     Optional<Payment> findFirstByBookingIdAndStatusOrderByIdDesc(Long bookingId, PaymentStatus status);
+
+    @EntityGraph(attributePaths = {"booking", "booking.hotel"})
+    Optional<Payment> findByReference(UUID reference);
 
     @Query("select p.booking.id from Payment p where p.id = :paymentId")
     Optional<Long> findBookingId(Long paymentId);

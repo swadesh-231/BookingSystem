@@ -1,6 +1,7 @@
 package com.service.impl;
 
 import com.dto.payment.PaymentInitResponse;
+import com.dto.payment.PaymentPageResponse;
 import com.entity.enums.PaymentProvider;
 import com.entity.enums.PaymentStatus;
 import com.exception.PaymentRefusedException;
@@ -38,6 +39,11 @@ public class PaymentServiceImpl implements PaymentService {
             paymentRecords.refuse(pending.request().paymentId());
             throw exception;
         }
+    }
+
+    @Override
+    public PaymentPageResponse getPaymentPage(UUID reference) {
+        return paymentRecords.readPage(reference);
     }
 
     @Override

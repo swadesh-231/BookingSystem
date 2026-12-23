@@ -1,5 +1,6 @@
 package com.service.impl;
 
+import com.dto.payment.PaymentPageResponse;
 import com.entity.Booking;
 import com.entity.Payment;
 import com.entity.enums.BookingStatus;
@@ -19,7 +20,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 
 @Component
 @Transactional
@@ -56,6 +59,17 @@ public class PaymentRecords {
             case PAYMENTS_PENDING -> toPendingPayment(findPending(bookingId).orElseThrow());
             default -> throw new ConflictException("The booking cannot be paid in its current state");
         };
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentPageResponse readPage(UUID reference) {
+        Payment payment = paymentRepository.findByReference(reference)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+        Booking booking = payment.getBooking();
+        boolean payable = isAwaited(payment) && !booking.isHoldOver(clock.instant());
+        return new PaymentPageResponse(payment.getStatus(), booking.getHotel().getName(), booking.getCheckInDate(),
+                booking.getCheckOutDate(), booking.getRoomsCount(), payment.getAmount(),
+                payment.getCurrency().toUpperCase(Locale.ROOT), payable ? payment.getCheckoutUrl() : null);
     }
 
     @Transactional(readOnly = true)

@@ -15,6 +15,7 @@ import com.stripe.param.checkout.SessionCreateParams;
 import com.stripe.service.checkout.SessionService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.util.Currency;
@@ -32,11 +33,12 @@ public class StripePaymentGateway implements PaymentGateway {
     private static final int CONFLICT = 409;
 
     private final StripeClient stripe;
-    private final String frontendUrl;
+    private final String statusPages;
 
-    public StripePaymentGateway(StripeClient stripe, @Value("${app.frontend-url}") String frontendUrl) {
+    public StripePaymentGateway(StripeClient stripe, @Value("${app.base-url}") String baseUrl,
+                                @Value("${server.servlet.context-path}") String contextPath) {
         this.stripe = stripe;
-        this.frontendUrl = frontendUrl;
+        this.statusPages = StringUtils.trimTrailingCharacter(baseUrl, '/') + contextPath + "/payments/";
     }
 
     @Override
@@ -84,7 +86,7 @@ public class StripePaymentGateway implements PaymentGateway {
     }
 
     private SessionCreateParams sessionParams(CheckoutRequest request) {
-        String returnUrl = frontendUrl + "/payments/" + request.bookingId() + "/status";
+        String returnUrl = statusPages + request.reference() + "/status";
         return SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
                 .setIntegrationIdentifier(INTEGRATION)

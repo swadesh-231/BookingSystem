@@ -64,7 +64,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(SecurityUrls.AUTH, SecurityUrls.WEBHOOK, SecurityUrls.HEALTH).permitAll()
                         .requestMatchers(SecurityUrls.API_DOCS, SecurityUrls.SWAGGER_UI, SecurityUrls.SWAGGER_UI_PAGE).permitAll()
-                        .requestMatchers(HttpMethod.GET, SecurityUrls.HOTELS).permitAll()
+                        .requestMatchers(HttpMethod.GET, SecurityUrls.HOTELS, SecurityUrls.PAYMENT_PAGE).permitAll()
                         .requestMatchers(SecurityUrls.ADMIN).hasRole(Role.HOTEL_MANAGER.name())
                         .requestMatchers(SecurityUrls.USERS, SecurityUrls.BOOKINGS).authenticated()
                         .anyRequest().denyAll())
