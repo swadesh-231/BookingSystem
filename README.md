@@ -26,13 +26,18 @@ Set these as environment variables, or put them in a `.env` file in the project 
 | `STRIPE_SECRET_KEY` | Stripe API key. Use a restricted key that can write Checkout Sessions and Refunds |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
 | `HOTEL_MANAGER_EMAIL`, `HOTEL_MANAGER_PASSWORD` | Optional, but only together. The only way to add a hotel manager. Creates one at startup if the email is not registered yet. The password needs at least 8 characters |
-| `APP_BASE_URL` | Optional; the public address of this service without `/api/v1`, defaults to `http://localhost:8080`. Stripe sends guests back to it after checkout, so set it wherever the app is deployed |
+| `APP_BASE_URL` | Optional; the public address of this service without `/api/v1`. Stripe sends guests back to it after checkout. Defaults to `RENDER_EXTERNAL_URL` on Render, otherwise `http://localhost:8080` |
+| `PORT` | Optional; defaults to `8080` |
 | `FRONTEND_URL` | Optional; the only origin allowed by CORS, defaults to `http://localhost:3000` |
 | `REFRESH_COOKIE_SECURE` | Optional; defaults to `true`. Set to `false` if a client won't send secure cookies over local HTTP |
 
 The tests use dummy values and their own database, so they need none of these and never read `.env`.
 
 Flyway creates and updates the schema at startup. It refuses a database that already has tables but no Flyway history, such as one left over from before Flyway was added; use an empty database in that case.
+
+## Deploy
+
+The `Dockerfile` builds the app without running the tests; run `./gradlew build` first. On Render, create a Docker web service with the health check path `/api/v1/actuator/health`, set the variables above and `SERVER_FORWARD_HEADERS_STRATEGY=framework`, and give `DB_URL` in the form `jdbc:postgresql://host:5432/database?user=name&password=secret`.
 
 ## Run
 

@@ -33,7 +33,7 @@ app:
     email: ${HOTEL_MANAGER_EMAIL:}
     password: ${HOTEL_MANAGER_PASSWORD:}
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
-  base-url: ${APP_BASE_URL:http://localhost:8080}
+  base-url: ${APP_BASE_URL:${RENDER_EXTERNAL_URL:http://localhost:8080}}
   refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:true}
   pricing:
     holidays:
@@ -49,6 +49,7 @@ springdoc:
   packages-to-scan: com.controller
 
 server:
+  port: ${PORT:8080}
   servlet:
     context-path: /api/v1
 
