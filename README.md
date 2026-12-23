@@ -47,7 +47,7 @@ The `Dockerfile` builds the app without running the tests; run `./gradlew build`
 ./gradlew test
 ```
 
-The app is served under `/api/v1`, with the Swagger UI at `/api/v1/swagger-ui.html`.
+The app is served under `/api/v1`, with the Swagger UI at `/api/v1/swagger-ui.html`; the root address `/` redirects there.
 
 After checkout, Stripe sends the guest to `/api/v1/payments/{reference}/status`, a page served by this app that shows the booking and the state of the payment. It needs no login, because the reference is random and known only to the guest and Stripe.
 

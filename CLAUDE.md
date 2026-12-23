@@ -44,4 +44,4 @@ Flyway owns the schema (`src/main/resources/db/migration`) and Hibernate only va
 
 Inject `java.time.Clock` (zone from `app.time-zone`) instead of calling `now()` without it.
 
-The context path is `/api/v1`, so Actuator is served under `/api/v1/actuator`.
+The context path is `/api/v1`, so Actuator is served under `/api/v1/actuator`. `RootRedirectConfig` sends `/` to the Swagger UI with a Tomcat valve, because `/` is outside the context.
