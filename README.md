@@ -37,7 +37,7 @@ Flyway creates and updates the schema at startup. It refuses a database that alr
 
 ## Deploy
 
-The `Dockerfile` builds the app without running the tests; run `./gradlew build` first. On Render, create a Docker web service with the health check path `/api/v1/actuator/health`, set the variables above and `SERVER_FORWARD_HEADERS_STRATEGY=framework`, and give `DB_URL` in the form `jdbc:postgresql://host:5432/database?user=name&password=secret`.
+The `Dockerfile` builds the app without running the tests; run `./gradlew build` first. On Render, create a Docker web service with the health check path `/api/v1/actuator/health`, set `SERVER_FORWARD_HEADERS_STRATEGY=framework`, and set `DB_URL` in the form `jdbc:postgresql://host:5432/database?user=name&password=secret`. For the other variables, either set them one by one or upload your `.env` as a secret file named `.env`; the app reads it from `/etc/secrets`, and variables set on the service win over the file.
 
 ## Run
 
