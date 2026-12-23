@@ -53,6 +53,10 @@ server:
   servlet:
     context-path: /api/v1
 
+logging:
+  level:
+    org.hibernate.orm.connections.pooling: warn
+
 management:
   endpoints:
     web:
