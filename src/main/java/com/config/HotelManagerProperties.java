@@ -1,5 +1,6 @@
 package com.config;
 
+import org.jspecify.annotations.NonNull;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.util.StringUtils;
 
@@ -26,7 +27,7 @@ public record HotelManagerProperties(String email, String password) {
     }
 
     @Override
-    public String toString() {
+    public @NonNull String toString() {
         return "HotelManagerProperties[configured=" + isConfigured() + "]";
     }
 }

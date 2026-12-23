@@ -10,8 +10,8 @@ public class CurrentUser {
 
     public Long id() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof CustomUserDetails details) {
-            return details.user().getId();
+        if (authentication != null && authentication.getPrincipal() instanceof CustomUserDetails(com.entity.User user)) {
+            return user.getId();
         }
         throw new AuthenticationCredentialsNotFoundException("Authentication required");
     }
