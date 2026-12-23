@@ -30,12 +30,6 @@ public class UserServiceImpl implements UserService {
         userMapper.update(request, findUser(userId));
     }
 
-    @Override
-    @Transactional
-    public void becomeHotelManager(Long userId) {
-        userRepository.grantHotelManager(userId);
-    }
-
     private User findUser(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));

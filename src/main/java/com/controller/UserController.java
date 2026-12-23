@@ -14,7 +14,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -51,14 +50,5 @@ public class UserController {
     @PreAuthorize("hasAuthority('BOOKING_READ')")
     public ResponseEntity<List<BookingResponse>> getBookings() {
         return ResponseEntity.ok(bookingService.getBookings(currentUser.id()));
-    }
-
-    @PostMapping("/hotel-manager")
-    @Operation(summary = "Become a hotel manager", tags = "Profile")
-    @PreAuthorize("hasAuthority('PROFILE_WRITE')")
-    @ApiResponse(responseCode = "204")
-    public ResponseEntity<Void> becomeHotelManager() {
-        userService.becomeHotelManager(currentUser.id());
-        return ResponseEntity.noContent().build();
     }
 }

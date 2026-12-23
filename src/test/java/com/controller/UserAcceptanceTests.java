@@ -1,7 +1,6 @@
 package com.controller;
 
 import com.AcceptanceTest;
-import com.entity.enums.Role;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -9,12 +8,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDate;
-import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -30,8 +24,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class UserAcceptanceTests extends AcceptanceTest {
-
-    private static final int ATTEMPTS = 8;
 
     private Long asha;
 
@@ -117,35 +109,15 @@ class UserAcceptanceTests extends AcceptanceTest {
     @Test
     void requiresLogin() throws Exception {
         mockMvc.perform(request(PATCH, "/users/profile")).andExpect(status().isUnauthorized());
-        mockMvc.perform(request(POST, "/users/hotel-manager")).andExpect(status().isUnauthorized());
     }
 
     @Test
-    void grantsManagerRoleToTheCallerOnly() throws Exception {
-        callAs(asha, GET, "/admin/no-such-path").andExpect(status().isForbidden());
+    void offersNoWayToBecomeManager() throws Exception {
+        callAs(asha, POST, "/users/hotel-manager").andExpect(status().isNotFound());
+        callAs(asha, PATCH, "/users/profile", "{\"roles\": [\"HOTEL_MANAGER\"]}").andExpect(status().isNoContent());
 
-        callAs(asha, POST, "/users/hotel-manager").andExpect(status().isNoContent());
-        callAs(asha, POST, "/users/hotel-manager").andExpect(status().isNoContent());
-
-        callAs(asha, GET, "/admin/no-such-path").andExpect(status().isNotFound());
-        assertThat(rolesOf(asha)).containsExactlyInAnyOrder("GUEST", "HOTEL_MANAGER");
-        assertThat(jdbc.queryForObject("select count(*) from user_roles where role = 'HOTEL_MANAGER'", Integer.class))
-                .isEqualTo(1);
-    }
-
-    @Test
-    void grantsManagerRoleOnceWhenRequestsRace() throws Exception {
-        CyclicBarrier start = new CyclicBarrier(ATTEMPTS);
-        Callable<Integer> becomeManager = () -> {
-            start.await();
-            return callAs(asha, POST, "/users/hotel-manager").andReturn().getResponse().getStatus();
-        };
-
-        try (var executor = Executors.newFixedThreadPool(ATTEMPTS)) {
-            List<Future<Integer>> results = executor.invokeAll(Collections.nCopies(ATTEMPTS, becomeManager));
-            assertThat(results).extracting(Future::get).containsOnly(204);
-        }
-        assertThat(rolesOf(asha)).containsExactlyInAnyOrder("GUEST", Role.HOTEL_MANAGER.name());
+        callAs(asha, GET, "/admin/hotels").andExpect(status().isForbidden());
+        assertThat(rolesOf(asha)).containsExactly("GUEST");
     }
 
     private void expectProfile(String name, String gender, String dateOfBirth) throws Exception {

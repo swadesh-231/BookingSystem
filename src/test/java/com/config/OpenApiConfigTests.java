@@ -40,7 +40,7 @@ class OpenApiConfigTests extends AcceptanceTest {
                 .flatMap(path -> path.getValue().keySet().stream().map(method -> method + " " + path.getKey()))
                 .collect(Collectors.toSet());
 
-        assertThat(implemented).hasSize(34);
+        assertThat(implemented).hasSize(33);
         assertThat(described).isEqualTo(implemented);
     }
 
@@ -87,7 +87,7 @@ class OpenApiConfigTests extends AcceptanceTest {
         assertThat(byCode.get("200")).hasSize(20);
         assertThat(byCode.get("201")).containsExactlyInAnyOrder("post /auth/signup", "post /users/guests",
                 "post /admin/hotels", "post /admin/hotels/{hotelId}/rooms");
-        assertThat(byCode.get("204")).hasSize(10);
+        assertThat(byCode.get("204")).hasSize(9);
     }
 
     @Test
