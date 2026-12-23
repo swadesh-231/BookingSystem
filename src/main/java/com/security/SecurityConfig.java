@@ -2,6 +2,7 @@ package com.security;
 
 import com.entity.enums.Role;
 import com.repository.UserRepository;
+import com.security.constants.SecurityUrls;
 import com.security.filter.AuthEntryPointJwt;
 import com.security.filter.JwtAuthFilter;
 import com.security.jwt.JwtProperties;
@@ -61,11 +62,11 @@ public class SecurityConfig {
                         UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/auth/**", "/webhook/**", "/actuator/health/**").permitAll()
-                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/hotels/**").permitAll()
-                        .requestMatchers("/admin/**").hasRole(Role.HOTEL_MANAGER.name())
-                        .requestMatchers("/users/**", "/bookings/**").authenticated()
+                        .requestMatchers(SecurityUrls.AUTH, SecurityUrls.WEBHOOK, SecurityUrls.HEALTH).permitAll()
+                        .requestMatchers(SecurityUrls.API_DOCS, SecurityUrls.SWAGGER_UI, SecurityUrls.SWAGGER_UI_PAGE).permitAll()
+                        .requestMatchers(HttpMethod.GET, SecurityUrls.HOTELS).permitAll()
+                        .requestMatchers(SecurityUrls.ADMIN).hasRole(Role.HOTEL_MANAGER.name())
+                        .requestMatchers(SecurityUrls.USERS, SecurityUrls.BOOKINGS).authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint(authEntryPointJwt)

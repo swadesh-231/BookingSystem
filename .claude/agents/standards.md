@@ -17,7 +17,7 @@ Java 21, Spring Boot 4.2, Gradle, PostgreSQL, Flyway, MapStruct, Lombok, Stripe,
 | `controller` | HTTP only; no subpackages |
 | `service`, `service.impl` | Interfaces; `XxxServiceImpl`, helpers and jobs |
 | `integration.<system>` | Outside systems, such as Stripe |
-| `security` | `filter`, `jwt`, `service`, `user` |
+| `security` | `constants`, `filter`, `jwt`, `service`, `user` |
 | `repository`, `entity`, `mapper` | Data access, JPA entities, MapStruct |
 | `dto.<area>`, `dto.validation` | Records; own constraints |
 | `config`, `util` | Configuration, stateless helpers |
