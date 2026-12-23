@@ -1,4 +1,4 @@
-package com.controller;
+package com.exception;
 
 import com.dto.error.ApiResponse;
 import lombok.RequiredArgsConstructor;

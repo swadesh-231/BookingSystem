@@ -20,7 +20,8 @@ Java 21, Spring Boot 4.2, Gradle, PostgreSQL, Flyway, MapStruct, Lombok, Stripe,
 | `security` | `filter`, `jwt`, `service`, `user` |
 | `repository`, `entity`, `mapper` | Data access, JPA entities, MapStruct |
 | `dto.<area>`, `dto.validation` | Records; own constraints |
-| `config`, `exception`, `util` | Configuration, errors, stateless helpers |
+| `config`, `util` | Configuration, stateless helpers |
+| `exception` | Exceptions, `GlobalExceptionHandler`, `GlobalResponseHandler` |
 
 Controllers call services, services call repositories. Entities never leave the service layer. Don't create empty packages or classes.
 

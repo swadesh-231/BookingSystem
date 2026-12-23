@@ -1,17 +1,13 @@
-package com.controller;
+package com.exception;
 
 import com.config.ClockConfig;
+import com.controller.SampleController;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.nullValue;
@@ -20,8 +16,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(GlobalResponseHandlerTests.SampleController.class)
-@Import({ClockConfig.class, GlobalResponseHandlerTests.SampleController.class})
+@WebMvcTest(SampleController.class)
+@Import({ClockConfig.class, SampleController.class})
 @WithMockUser
 class GlobalResponseHandlerTests {
 
@@ -51,27 +47,5 @@ class GlobalResponseHandlerTests {
         mockMvc.perform(get("/sample/nothing"))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
-    }
-
-    record Sample(String name) {
-    }
-
-    @RestController
-    static class SampleController {
-
-        @GetMapping("/sample/object")
-        Sample object() {
-            return new Sample("Taj");
-        }
-
-        @GetMapping("/sample/list")
-        List<Sample> list() {
-            return List.of(new Sample("Taj"), new Sample("Oberoi"));
-        }
-
-        @GetMapping("/sample/nothing")
-        ResponseEntity<Void> nothing() {
-            return ResponseEntity.noContent().build();
-        }
     }
 }
