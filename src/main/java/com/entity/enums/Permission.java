@@ -1,0 +1,20 @@
+package com.entity.enums;
+
+public enum Permission {
+    PROFILE_READ,
+    PROFILE_WRITE,
+    GUEST_READ,
+    GUEST_WRITE,
+    BOOKING_READ,
+    BOOKING_CREATE,
+    BOOKING_CANCEL,
+    PAYMENT_CREATE,
+    HOTEL_READ,
+    HOTEL_WRITE,
+    ROOM_READ,
+    ROOM_WRITE,
+    INVENTORY_READ,
+    INVENTORY_WRITE,
+    HOTEL_BOOKING_READ,
+    REPORT_READ
+}

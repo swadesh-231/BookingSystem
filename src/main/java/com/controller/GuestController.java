@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,12 +32,14 @@ public class GuestController {
 
     @GetMapping
     @Operation(summary = "Get all my guests", tags = "Booking Guests")
+    @PreAuthorize("hasAuthority('GUEST_READ')")
     public ResponseEntity<List<GuestResponse>> getGuests() {
         return ResponseEntity.ok(guestService.getGuests(currentUser.id()));
     }
 
     @PostMapping
     @Operation(summary = "Add a guest to my list", tags = "Booking Guests")
+    @PreAuthorize("hasAuthority('GUEST_WRITE')")
     @ApiResponse(responseCode = "201", useReturnTypeSchema = true)
     public ResponseEntity<GuestResponse> addGuest(@Valid @RequestBody GuestRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(guestService.addGuest(currentUser.id(), request));
@@ -44,6 +47,7 @@ public class GuestController {
 
     @PutMapping("/{guestId}")
     @Operation(summary = "Update a guest", tags = "Booking Guests")
+    @PreAuthorize("hasAuthority('GUEST_WRITE')")
     @ApiResponse(responseCode = "204")
     public ResponseEntity<Void> updateGuest(@PathVariable Long guestId, @Valid @RequestBody GuestRequest request) {
         guestService.updateGuest(currentUser.id(), guestId, request);
@@ -52,6 +56,7 @@ public class GuestController {
 
     @DeleteMapping("/{guestId}")
     @Operation(summary = "Remove a guest", tags = "Booking Guests")
+    @PreAuthorize("hasAuthority('GUEST_WRITE')")
     @ApiResponse(responseCode = "204")
     public ResponseEntity<Void> deleteGuest(@PathVariable Long guestId) {
         guestService.deleteGuest(currentUser.id(), guestId);

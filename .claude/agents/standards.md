@@ -59,6 +59,7 @@ Controllers call services, services call repositories. Entities never leave the 
 ## Security
 
 - `SecurityConfig` lists open paths and denies the rest. Add new top-level paths there.
+- Every protected endpoint has `@PreAuthorize("hasAuthority('…')")` with one value of `Permission`. Give new permissions to roles in `Role`. Ownership is checked in the service as well.
 - `JwtAuthFilter` checks tokens. This is the owner's choice; don't replace it with the resource server.
 - Secrets come from environment variables. Never log or return secrets, tokens, passwords or card data.
 - Verify a webhook signature before reading the body. Handling an event twice must change nothing.

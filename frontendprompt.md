@@ -30,8 +30,8 @@ Build the frontend for my hotel booking app. The React + TypeScript + Bun projec
 | Hotel manager | `GUEST` and `HOTEL_MANAGER` | All of the above, plus the manager area |
 
 - A user can have several roles. A manager keeps every guest feature. There is no admin role; do not invent one.
-- Everyone signs up as `GUEST`. `POST /users/hotel-manager` adds `HOTEL_MANAGER`; the same token works at once, so just load the role again.
-- The API does not return roles yet. After login, call `GET /admin/hotels`: 200 means manager, 403 means guest. Treat any other answer as an error, not as "guest". Keep this check in one `useAuth` hook, so it can be replaced when the profile returns roles.
+- Everyone signs up as `GUEST`. `POST /users/hotel-manager` adds `HOTEL_MANAGER`; the same token works at once, so load the profile again. A first manager can also be created by the backend settings.
+- `GET /users/profile` returns `roles` (such as `["GUEST", "HOTEL_MANAGER"]`) and `permissions` (such as `["BOOKING_CREATE", "HOTEL_WRITE"]`). Load it after login and after a refresh. Use roles for pages and permissions for buttons. Take both lists from the generated types and keep the check in one `useAuth` hook. Do not read roles from the token.
 - Use one `ProtectedRoute` with an optional required role. Without a login, go to login and come back afterwards. With the wrong role, show a "no access" page that offers to become a hotel manager. Wait for the role check before deciding, so pages do not flash.
 - Show menu items and buttons by role. This is only for convenience: the backend decides. Handle a 403 from any call.
 - A manager can open only their own hotels, and a guest only their own bookings. The backend answers 403 for others.

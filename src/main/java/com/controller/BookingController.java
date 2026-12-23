@@ -16,6 +16,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,12 +38,14 @@ public class BookingController {
 
     @PostMapping("/init")
     @Operation(summary = "Reserve rooms", tags = "Booking Flow")
+    @PreAuthorize("hasAuthority('BOOKING_CREATE')")
     public ResponseEntity<BookingResponse> reserve(@Valid @RequestBody BookingRequest request) {
         return ResponseEntity.ok(bookingService.reserve(currentUser.id(), request));
     }
 
     @PostMapping("/{bookingId}/addGuests")
     @Operation(summary = "Add guests to a booking", tags = "Booking Flow")
+    @PreAuthorize("hasAuthority('BOOKING_CREATE')")
     public ResponseEntity<BookingResponse> addGuests(@PathVariable Long bookingId,
                                                      @RequestBody @NotEmpty Set<@NotNull @Positive Long> guestIds) {
         return ResponseEntity.ok(bookingService.addGuests(currentUser.id(), bookingId, guestIds));
@@ -50,12 +53,14 @@ public class BookingController {
 
     @PostMapping("/{bookingId}/payments")
     @Operation(summary = "Start the payment of a booking", tags = "Booking Flow")
+    @PreAuthorize("hasAuthority('PAYMENT_CREATE')")
     public ResponseEntity<PaymentInitResponse> startPayment(@PathVariable Long bookingId) {
         return ResponseEntity.ok(paymentService.startPayment(currentUser.id(), bookingId));
     }
 
     @PostMapping("/{bookingId}/cancel")
     @Operation(summary = "Cancel a booking", tags = "Booking Flow")
+    @PreAuthorize("hasAuthority('BOOKING_CANCEL')")
     @ApiResponse(responseCode = "204")
     public ResponseEntity<Void> cancel(@PathVariable Long bookingId) {
         cancellationService.cancel(currentUser.id(), bookingId);
@@ -64,6 +69,7 @@ public class BookingController {
 
     @GetMapping("/{bookingId}/status")
     @Operation(summary = "Get the status of a booking", tags = "Booking Flow")
+    @PreAuthorize("hasAuthority('BOOKING_READ')")
     public ResponseEntity<BookingStatusResponse> getStatus(@PathVariable Long bookingId) {
         return ResponseEntity.ok(bookingService.getStatus(currentUser.id(), bookingId));
     }
