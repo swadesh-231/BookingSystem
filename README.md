@@ -25,6 +25,7 @@ Set these as environment variables, or put them in a `.env` file in the project 
 | `JWT_REFRESH_TOKEN_EXP_MS` | Refresh token lifetime in milliseconds |
 | `STRIPE_SECRET_KEY` | Stripe API key. Use a restricted key that can write Checkout Sessions and Refunds |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
+| `HOTEL_MANAGER_EMAIL`, `HOTEL_MANAGER_PASSWORD` | Optional, but only together. Creates a hotel manager at startup if the email is not registered yet. The password needs at least 8 characters |
 | `FRONTEND_URL` | Optional; defaults to `http://localhost:3000` |
 | `REFRESH_COOKIE_SECURE` | Optional; defaults to `true`. Set to `false` if a client won't send secure cookies over local HTTP |
 

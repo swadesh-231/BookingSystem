@@ -35,7 +35,7 @@ A Spring Boot 4.2.1 / Java 21 service, a hotel booking backend. All features exc
 
 ## Configuration
 
-`src/main/resources/application.yaml` expects the environment variables `DB_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_TOKEN_EXP_MS`, `JWT_REFRESH_TOKEN_EXP_MS`, `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; `FRONTEND_URL`, `REFRESH_COOKIE_SECURE` and `STRIPE_API_BASE` (only for tests against a stand-in) are optional. `main` loads `.env` from the working directory through `com.config.EnvConfig`; real environment variables take precedence. Tests don't run `main`; `src/test/resources/config/application.yaml` overrides these values with dummies. `JwtProperties` refuses to start with secrets under 32 bytes or two equal secrets.
+`src/main/resources/application.yaml` expects the environment variables `DB_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_TOKEN_EXP_MS`, `JWT_REFRESH_TOKEN_EXP_MS`, `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`; `HOTEL_MANAGER_EMAIL` with `HOTEL_MANAGER_PASSWORD` (creates a manager account), `FRONTEND_URL`, `REFRESH_COOKIE_SECURE` and `STRIPE_API_BASE` (only for tests against a stand-in) are optional. `main` loads `.env` from the working directory through `com.config.EnvConfig`; real environment variables take precedence. Tests don't run `main`; `src/test/resources/config/application.yaml` overrides these values with dummies. `JwtProperties` refuses to start with secrets under 32 bytes or two equal secrets.
 
 Flyway owns the schema (`src/main/resources/db/migration`) and Hibernate only validates it, so every entity change needs a new migration. Flyway refuses a non-empty database that has no history table.
 
