@@ -1,4 +1,4 @@
-package com.controller.hotel;
+package com.controller;
 
 import com.dto.PageResponse;
 import com.dto.hotel.HotelInfoRequest;

@@ -1,4 +1,4 @@
-package com.controller.hotel;
+package com.controller;
 
 import com.dto.inventory.InventoryResponse;
 import com.dto.inventory.InventoryUpdateRequest;

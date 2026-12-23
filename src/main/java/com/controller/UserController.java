@@ -1,4 +1,4 @@
-package com.controller.user;
+package com.controller;
 
 import com.dto.booking.BookingResponse;
 import com.dto.user.ProfileUpdateRequest;

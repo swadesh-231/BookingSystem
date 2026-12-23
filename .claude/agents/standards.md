@@ -14,7 +14,7 @@ Java 21, Spring Boot 4.2, Gradle, PostgreSQL, Flyway, MapStruct, Lombok, Stripe,
 
 | Package | Holds |
 | --- | --- |
-| `controller.<area>` | HTTP only |
+| `controller` | HTTP only; no subpackages |
 | `service`, `service.impl` | Interfaces; `XxxServiceImpl`, helpers and jobs |
 | `integration.<system>` | Outside systems, such as Stripe |
 | `security` | `filter`, `jwt`, `service`, `user` |

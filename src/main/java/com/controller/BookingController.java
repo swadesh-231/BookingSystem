@@ -1,4 +1,4 @@
-package com.controller.booking;
+package com.controller;
 
 import com.dto.booking.BookingRequest;
 import com.dto.booking.BookingResponse;

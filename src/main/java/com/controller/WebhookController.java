@@ -1,4 +1,4 @@
-package com.controller.payment;
+package com.controller;
 
 import com.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;

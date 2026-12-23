@@ -1,4 +1,4 @@
-package com.controller.user;
+package com.controller;
 
 import com.dto.guest.GuestRequest;
 import com.dto.guest.GuestResponse;

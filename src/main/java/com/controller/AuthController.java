@@ -1,4 +1,4 @@
-package com.controller.auth;
+package com.controller;
 
 import com.dto.auth.LoginRequest;
 import com.dto.auth.LoginResponse;

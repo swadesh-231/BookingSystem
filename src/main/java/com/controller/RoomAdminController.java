@@ -1,4 +1,4 @@
-package com.controller.hotel;
+package com.controller;
 
 import com.dto.room.RoomRequest;
 import com.dto.room.RoomResponse;
